@@ -507,12 +507,12 @@ function renderQ() {
   const va = S.cur.va || 0;
   if (r.kind === 'pick') {
     const pre = r.pre, who = r.who, pos = r.pos.toLowerCase(), size = pre.example_size, bt = pre.body_type, low = bt[0].toLowerCase() + bt.slice(1);
-    const part = (r.sup ? 'the coils under ' : 'the top layer under ') + `${who}’s ${r.zone.toLowerCase()}`, Part = part[0].toUpperCase() + part.slice(1);
+    const part = (r.sup ? 'the support under ' : 'the top layer under ') + `${who}’s ${r.zone.toLowerCase()}`, Part = part[0].toUpperCase() + part.slice(1);
     top = [[h('h1', { class: 'big sm' }, `${who} sleeps on the ${pos}.`), h('p', { class: 'fact' }, `${bt} · ${size}`)],
       [h('p', { class: 'eyebrow' }, `Meet ${who} · ${size}`), h('h1', { class: 'big sm' }, `${bt}. A ${pos} sleeper.`)],
       [h('h1', { class: 'big sm' }, `Picture ${who}: ${low}.`), h('p', { class: 'fact' }, `Sleeps on the ${pos} · ${size}`)]][va % 3];
     ask = [`How firm would you make ${part}?`, `What would you pick for ${part}?`, `${Part} should be`][(va + (va > 2 ? 1 : 0)) % 3];
-    sub = r.sup ? 'The coils are the support underneath.' : 'The top layer is the comfort layer you feel first.';
+    sub = r.sup ? 'The support is the coils or core underneath. Firm is firm, whatever it is made of.' : 'The top layer is the comfort layer you feel first.';
     body = h('div', { class: 'trio' }, r.opts.map((f, x) => opt('f' + x, f, '', () => answer('f' + x), picked === 'f' + x)));
   } else
   if (r.kind === 'feel' || r.kind === 'pull') {
@@ -646,7 +646,7 @@ function results() {
   $('chap').replaceChildren(...chaps.map(c => h('div', { class: 'chrow' }, h('span', null, c.name), h('div', { class: 'chbar', role: 'img', 'aria-label': `${c.val} validated, ${c.ans} answered of ${c.n}` }, h('i', { class: 'ans', style: `width:${pc(c.ans / c.n)}%` }), h('i', { class: 'val', style: `width:${pc(c.val / c.n)}%` })), h('em', null, `${c.val}/${c.n}`))));
   $('sum').replaceChildren(...tiles([[String(sc.length), sc.length === 1 ? 'player' : 'players'], [String(p.total), 'answers']]).children);
   const pcards = PRESETS.map(pre => h('div', { class: 'dcard pcard' }, h('b', { class: 'pname' }, pre.body_type), h('span', { class: 'psize' }, `${pre.example_size} · usually sleeps on the ${pre.sleep_position.toLowerCase()}`),
-    POSITIONS.map(pos => [h('b', { class: 'ppos' }, pos + ' sleeper'), [['Top layer', 0], ['Coils', 3]].map(([label, from]) => { const ss = [0, 1, 2].map(j => [BY_ID[presetId(pre, from + j, pos)], stat(BY_ID[presetId(pre, from + j, pos)])]), ok = ss.filter(x => x[1].conf === 'valid').length;
+    POSITIONS.map(pos => [h('b', { class: 'ppos' }, pos + ' sleeper'), [['Top layer', 0], ['Support', 3]].map(([label, from]) => { const ss = [0, 1, 2].map(j => [BY_ID[presetId(pre, from + j, pos)], stat(BY_ID[presetId(pre, from + j, pos)])]), ok = ss.filter(x => x[1].conf === 'valid').length;
       return h('div', { class: 'pline' }, h('em', null, label),
         h('div', { class: 'pchips' }, ss.map(([r, s]) => h('span', { class: s.n ? 'f' + (s.team + (r.sup ? 1 : 0)) : 'fx' }, h('i', null, r.zone), s.n ? feelName(r, s.team) : r.current_value || '–'))),
         h('span', { class: 'pill ' + (ok === 3 ? 'strong' : '') }, ok === 3 ? 'Confirmed' : ss.some(x => x[1].n) ? `${ok} of 3` : pos === pre.sleep_position ? 'Draft' : 'Open')); })])));
