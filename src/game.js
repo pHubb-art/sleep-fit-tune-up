@@ -1,10 +1,10 @@
 const RULES = __RULES__;
-/* ---------- body type presets: the ten presets from the rule table's "Body type presets" sheet, six parts each ---------- */
+/* ---------- body type presets: the presets from the rule table's "Body type presets" sheet, six parts each ---------- */
 const PRESETS = __PRESETS__;
 const COMFORT = ['Plush', 'Medium', 'Firm'], SUPPORT = ['Medium', 'Firm', 'Extra Firm'];
 /* [id suffix, sheet column, zone, is support] */
 const PARTS = [['CS', 'comfort_shoulders', 'Shoulders', 0], ['CH', 'comfort_hips', 'Hips', 0], ['CL', 'comfort_legs', 'Legs', 0], ['SS', 'support_shoulders', 'Shoulders', 1], ['SH', 'support_hips', 'Hips', 1], ['SL', 'support_legs', 'Legs', 1]];
-/* the sheet has thirty rows: ten body types, each in all three sleeping positions (usual_position marks the body type's own). Six parts each. */
+/* the sheet has one row per body type and sleeping position: each body type in all three sleeping positions (usual_position marks the body type's own). Six parts each. */
 const presetId = (pre, k) => `${pre.preset_id}-${PARTS[k][0]}`;
 PRESETS.forEach(pre => PARTS.forEach((pt, k) => { const own = pre.usual_position === 'Yes';
   RULES.push({ rule_id: presetId(pre, k), status: 'Preset', chapter: 'Body types', question: `${pre.body_type} (${pre.example_size})`, answer: `Sleeps on the ${pre.sleep_position.toLowerCase()}`, zone: pt[2], layer: pt[3] ? 'Support' : 'Comfort', effect: 'Set the firmness', current_value: pre[pt[1]], unit: 'feel', team_weight: null, team_notes: null, plain_explanation: 'The team sets the starting firmness for this body type and sleeping position.', source: 'Body type presets sheet. Set in the team game.', review_flag: null, pre, pos: pre.sleep_position, own, part: k, sup: !!pt[3], opts: pt[3] ? SUPPORT : COMFORT }); }));
