@@ -262,6 +262,7 @@ function pulse() {
   $('m-a').style.width = pc(p.ans / p.N) + '%'; $('m-v').style.width = pc(p.val / p.N) + '%';
   $('meter').setAttribute('aria-label', `${p.ans} of ${p.N} rules answered, ${p.val} validated`);
   $('pulse').textContent = progressLine(p);
+  { const sc = scores(); $('side-board').replaceChildren(...(sc.length ? boardRows(8) : [h('li', null, h('b', null, 'Nobody yet'), h('em', null, 'Be the first'), h('strong', null, '0'))])); }
 }
 
 /* ---------- sound and touch ---------- */
