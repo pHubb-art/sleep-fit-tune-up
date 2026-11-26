@@ -34,7 +34,9 @@ RULES.forEach((r, i) => {
 });
 const BY_ID = Object.fromEntries(RULES.map(r => [r.rule_id, r]));
 /* the technical numbers (load multipliers, penalties, tolerances) are not gut calls, so the game does not ask them */
-const TECH = new Set(['POS-BACK-00', 'WGT-BMI-07', 'WGT-QCK-02']);
+/* construction is not up for a vote: the game assumes the top model (three zones a side, two sides), so the standard build rules are not asked */
+const ASSUMED = new Set(['NEW-35', 'NEW-36', 'NEW-37', 'NEW-38']);
+const TECH = new Set(['POS-BACK-00', 'WGT-BMI-07', 'WGT-QCK-02', ...ASSUMED]);
 /* alignment rules are engine numbers, so they are asked as a plain judgment: yes or no, then how much.
    The team's strength (0 to 3) converts to the rule's own unit: zero + per * strength. Strength 2 is today's value. */
 const ALIGN_SIZES = [['A little', '', 0, 1], ['Clearly', '', 0, 2], ['A lot', '', 0, 3]];
@@ -51,7 +53,7 @@ RULES.forEach(r => { r.tech = r.kind === 'tune' || TECH.has(r.rule_id); });
 const PLAY = RULES.filter(r => !r.tech);
 const med = a => { const v = [...a].sort((x, y) => x - y), m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
 
-const S = { db: null, uid: null, mode: 'loading', name: '', mine: {}, team: {}, session: 0, skipped: new Set(), revisited: new Set(), cur: null, phase: 'intro', filter: 'All', saving: false, dirty: false, isOwner: false };
+const S = { db: null, uid: null, mode: 'loading', name: '', mine: {}, team: {}, session: 0, skipped: new Set(), revisited: new Set(), relap: new Set(), lap: false, cur: null, phase: 'intro', filter: 'All', saving: false, dirty: false, isOwner: false };
 const $ = id => document.getElementById(id);
 function h(tag, attrs, ...kids) {
   const e = document.createElement(tag);
@@ -75,7 +77,11 @@ function cleanVote(r, a) {
 }
 function votesFor(r) {
   const out = [];
-  for (const uid in S.team) { const p = S.team[uid]; const a = cleanVote(r, (p.a || {})[r.rule_id]); if (a) out.push({ uid, name: p.name, c: a.c, s: a.s, t: typeof a.t === 'number' ? a.t : 0, n: typeof a.n === 'string' ? a.n.slice(0, 300) : '' }); }
+  const seen = {};
+  for (const uid in S.team) { const p = S.team[uid]; const a = cleanVote(r, (p.a || {})[r.rule_id]); if (!a) continue;
+    const v = { uid, name: p.name, c: a.c, s: a.s, t: typeof a.t === 'number' ? a.t : 0, n: typeof a.n === 'string' ? a.n.slice(0, 300) : '' };
+    const key = String(p.name || '').trim().toLowerCase() || uid, old = seen[key];
+    if (!old) { seen[key] = v; out.push(v); } else if (v.t > old.t) { out[out.indexOf(old)] = v; seen[key] = v; } }
   return out;
 }
 /* what one vote is worth, in the unit the team weight is averaged in */
@@ -130,15 +136,18 @@ function scores() {
   return Object.keys(pts).map(uid => ({ uid, name: (S.team[uid] || {}).name || 'Someone', pts: pts[uid], n: cnt[uid] })).sort((a, b) => b.pts - a.pts);
 }
 function progress() {
-  let ans = 0, val = 0, split = 0, total = 0;
-  PLAY.forEach(r => { const s = stat(r); total += s.n; if (s.n) ans++; if (s.conf === 'valid') val++; if (s.conf === 'split') split++; });
-  return { ans, val, split, total, N: PLAY.length };
+  let ans = 0, val = 0, split = 0, total = 0, credit = 0;
+  /* tuned: every rule needs three answers that agree. A validated rule is full; until then answers count up to two thirds. */
+  PLAY.forEach(r => { const s = stat(r); total += s.n; if (s.n) ans++; if (s.conf === 'valid') val++; if (s.conf === 'split') split++; credit += s.conf === 'valid' ? 3 : Math.min(2, s.n); });
+  const tuned = credit / (PLAY.length * 3);
+  return { ans, val, split, total, N: PLAY.length, tuned, pct: tuned > 0 && tuned < .01 ? 1 : Math.floor(tuned * 100) };
 }
 
 /* ---------- adaptive question picker ---------- */
 function pick() {
   let pool = PLAY.filter(r => !S.mine[r.rule_id] && !S.skipped.has(r.rule_id)), again = false;
   if (!pool.length) { pool = PLAY.filter(r => S.mine[r.rule_id] && !S.revisited.has(r.rule_id) && stat(r).conf === 'split'); again = true; }
+  if (!pool.length && S.lap) { pool = PLAY.filter(r => !S.relap.has(r.rule_id)); if (pool.length) { const r = pool[Math.floor(Math.random() * pool.length)]; return { r, tag: 'Second pass', again: true, lap: true }; } S.lap = false; }
   if (!pool.length) return null;
   const done = PLAY.filter(r => S.mine[r.rule_id]).length;
   if (!again && done < 3) {
@@ -250,20 +259,30 @@ let liveT = 0;
 function live() { clearTimeout(liveT); liveT = setTimeout(() => { pulse(); if (!$('v-results').hidden) results(); }, 150); }
 
 /* ---------- stage art ---------- */
-const MATS = ['241 228 234', '242 193 78', '247 215 116', '247 169 128', '240 155 184', '227 166 214'], ALPH = [.18, .4, .64, .82];
+const MATS = ['241 228 234', '242 193 78', '247 215 116', '247 169 128', '240 155 184', '227 166 214'], ALPH = [.34, .5, .68, .84];
 const rnd = (a, b) => a + Math.random() * (b - a);
 const cards = [];
 for (let i = 0; i < ROUND; i++) $('pips').append(h('i'));
 document.querySelectorAll('.stack').forEach((st, si) => { for (let k = 0; k < 4; k++) { const c = h('i', { class: 'card' }); st.append(c); cards.push(c); setCard(c, (si + k) % 6); } });
+const TEAM_MATS = [5, 4, 0, 5];
+function scene(team) { document.body.classList.toggle('team', team); cards.forEach((c, i) => setCard(c, team ? TEAM_MATS[i % 4] : (i + Math.floor(i / 4)) % 6)); }
 function setCard(c, m) { c.style.setProperty('--bg', `rgb(${MATS[m == null ? Math.floor(rnd(0, 6)) : m]} / ${ALPH[Math.floor(rnd(0, 4))]})`); c.style.setProperty('--x', rnd(-8, 8).toFixed(1) + '%'); c.style.setProperty('--y', rnd(-7, 7).toFixed(1) + '%'); c.style.setProperty('--r', rnd(-3, 3).toFixed(1) + 'deg'); }
 function shuffle() { for (let i = 0; i < 4; i++) setCard(cards[Math.floor(rnd(0, cards.length))]); const f = cards[Math.floor(rnd(0, cards.length))]; f.classList.remove('flip'); void f.offsetWidth; f.classList.add('flip'); }
 function progressLine(p) {
-  if (!p.total) return 'No answers yet. Be the first.';
-  if (p.ans < p.N) return `${p.N - p.ans} rules still need a first answer · ${p.val} validated`;
-  if (p.val < p.N) return `Every rule has an answer. ${p.N - p.val} left to validate`;
-  return `All ${p.N} validated`;
+  if (!p.total) return 'Sleep Fit is 0% tuned. Be the first.';
+  return p.pct >= 100 ? 'Sleep Fit is fully tuned' : `Sleep Fit is ${p.pct}% tuned`;
+}
+function introStats() {
+  const box = $('intro-stats'); if (!box) return;
+  const sc = scores(), p = S.mode === 'loading' ? null : progress(), lead = sc[0];
+  const t = (label, big, sub, cls) => h('div', { class: 'tile istat ' + (cls || '') }, h('span', { class: 'lab' }, label), h('b', null, big), h('span', null, sub));
+  box.replaceChildren(
+    t('Current leader', lead ? lead.name : 'Nobody yet', lead ? `${lead.pts} points` : 'The top spot is open', 'leadt'),
+    t('Sleep Fit tuned', p ? p.pct + '%' : '\u2013', p ? 'Goal: 100%, fully tuned' : 'Loading', ''),
+    t('Players', String(sc.length), p ? `${p.total} answers so far` : '', ''));
 }
 function pulse() {
+  introStats();
   const inRound = S.session % ROUND, full = S.session > 0 && inRound === 0 && S.phase !== 'q';
   $('cnt').firstChild.nodeValue = String(S.phase === 'intro' ? 0 : full ? ROUND : inRound + (S.phase === 'q' ? 1 : 0));
   const filled = S.phase === 'intro' ? 0 : full ? ROUND : inRound;
@@ -272,8 +291,8 @@ function pulse() {
   $('rnd').textContent = `Round ${Math.floor((S.session - (full ? 1 : 0)) / ROUND) + 1}${me ? ` · ${me.pts} points` : ''}`;
   if (S.mode === 'loading') return;
   const p = progress();
-  $('m-a').style.width = pc(p.ans / p.N) + '%'; $('m-v').style.width = pc(p.val / p.N) + '%';
-  $('meter').setAttribute('aria-label', `${p.ans} of ${p.N} rules answered, ${p.val} validated`);
+  $('m-a').style.width = pc(p.ans / p.N) + '%'; $('m-v').style.width = (p.tuned * 100).toFixed(1) + '%';
+  $('meter').setAttribute('aria-label', `Sleep Fit is ${p.pct}% tuned`);
   $('pulse').textContent = progressLine(p);
   { const sc = scores(); $('side-board').replaceChildren(...(sc.length ? boardRows(8) : [h('li', null, h('b', null, 'Nobody yet'), h('em', null, 'Be the first'), h('strong', null, '0'))])); }
 }
@@ -295,9 +314,51 @@ function sfx(name) {
   } catch (e) {}
 }
 function buzz(p) { try { if (!muted && navigator.vibrate) navigator.vibrate(p); } catch (e) {} }
-function setSnd() { const b = $('snd'); b.setAttribute('aria-label', muted ? 'Sound is off' : 'Sound is on'); b.setAttribute('aria-pressed', muted ? 'false' : 'true'); }
+function setSnd() { const b = $('snd'); b.setAttribute('aria-label', muted ? 'Sound effects are off' : 'Sound effects are on'); b.setAttribute('aria-pressed', muted ? 'false' : 'true'); }
 $('snd').onclick = () => { muted = !muted; ls.set('tb-mute', muted); setSnd(); sfx('tap'); };
 setSnd();
+
+/* ---------- music: an original looping theme, played by the browser (harp, flute and a soft bass). No audio files. ---------- */
+let musicOn = ls.get('tb-music') !== false, MG = null, musT = 0, musStep = 0, musNext = 0;
+const hz = m => 440 * Math.pow(2, (m - 69) / 12), EIGHTH = 0.3;
+const CHORDS = [[50, 4], [54, 3], [55, 4], [57, 4], [47, 3], [55, 4], [52, 3], [57, 4]];   /* root, third (4 major, 3 minor), one bar each */
+const HARP = [0, 7, 12, 'T', 19, 'T', 12, 7];
+const TUNE = [[69, 3], [74, 3], [76, 2], [78, 4], [76, 2], [73, 2], [74, 3], [71, 3], [67, 2], [69, 6], [0, 2], [71, 3], [74, 3], [78, 2], [79, 4], [78, 2], [74, 2], [76, 3], [79, 3], [78, 2], [76, 6], [0, 2]];
+const TUNE_AT = {}; { let at = 0; TUNE.forEach(([m, d]) => { if (m) TUNE_AT[at] = [m, d]; at += d; }); }
+function voice(type, f, t, peak, attack, len, vib) {
+  const o = AC.createOscillator(), gn = AC.createGain(); o.type = type; o.frequency.value = f;
+  if (vib) { const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = 5.2; lg.gain.value = f * .006; l.connect(lg).connect(o.frequency); l.start(t + .15); l.stop(t + len + .3); }
+  gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(peak, t + attack);
+  if (vib) { gn.gain.setValueAtTime(peak, t + Math.max(attack, len - .12)); gn.gain.exponentialRampToValueAtTime(0.0001, t + len + .18); } else gn.gain.exponentialRampToValueAtTime(0.0001, t + len);
+  o.connect(gn).connect(MG); o.start(t); o.stop(t + len + .3);
+}
+function musTick() {
+  if (!musicOn || !AC || document.hidden) return;
+  while (musNext < AC.currentTime + 0.7) {
+    const bar = Math.floor(musStep / 8) % 8, i = musStep % 8, [root, third] = CHORDS[bar], t = musNext;
+    const hp = HARP[i] === 'T' ? 12 + third : HARP[i];
+    voice('triangle', hz(root + hp), t, .05, .008, 1.5); voice('sine', hz(root + hp + 12), t, .012, .008, 1.1);
+    if (i === 0) voice('sine', hz(root - 12), t, .07, .05, EIGHTH * 8);
+    const m = TUNE_AT[musStep % 64]; if (m) voice('sine', hz(m[0]), t, .055, .07, m[1] * EIGHTH - .05, true);
+    musStep++; musNext += EIGHTH;
+  }
+}
+function musStart() {
+  if (!musicOn) return;
+  try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
+    if (!MG) { MG = AC.createGain(); MG.connect(AC.destination); }
+    MG.gain.cancelScheduledValues(AC.currentTime); MG.gain.setTargetAtTime(.55, AC.currentTime, .4);
+    if (!musT) { musNext = AC.currentTime + .15; musT = setInterval(musTick, 180); }
+  } catch (e) {}
+}
+function musStop() { clearInterval(musT); musT = 0; if (MG && AC) MG.gain.setTargetAtTime(0.0001, AC.currentTime, .15); }
+function setMus() { const b = $('mus'); b.setAttribute('aria-label', musicOn ? 'Music is on' : 'Music is off'); b.setAttribute('aria-pressed', musicOn ? 'true' : 'false'); }
+$('mus').onclick = () => { musicOn = !musicOn; ls.set('tb-music', musicOn); setMus(); musicOn ? musStart() : musStop(); };
+setMus();
+addEventListener('pointerdown', function first() { removeEventListener('pointerdown', first); if (musicOn) musStart(); }, { passive: true });
+addEventListener('keydown', function firstK() { removeEventListener('keydown', firstK); if (musicOn) musStart(); });
+document.addEventListener('visibilitychange', () => { if (!AC || !musT) return; if (document.hidden) MG.gain.setTargetAtTime(0.0001, AC.currentTime, .1); else { musNext = Math.max(musNext, AC.currentTime + .1); MG.gain.setTargetAtTime(.55, AC.currentTime, .4); } });
 function pop(text) { const e = h('div', { class: 'pop' }, text); $('hud').append(e); setTimeout(() => e.remove(), 1400); const c = $('cnt'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
 function countUp(el, to) { const t0 = performance.now(), dur = 900; if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.firstChild.nodeValue = String(to); return; } (function f(now) { const k = Math.min(1, (now - t0) / dur); el.firstChild.nodeValue = String(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(f); })(t0); }
 
@@ -310,10 +371,18 @@ function intro() {
   const inp = h('input', { class: 'field', id: 'player-name', type: 'text', maxlength: '24', placeholder: 'Your first name', autocomplete: 'given-name', 'aria-label': 'Your first name', value: S.name || '' });
   const go = () => { const v = inp.value.trim().slice(0, 24); if (!v) { inp.focus(); return; } S.name = v; sfx('pick'); save(); next(); };
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
-  show(h('div', { class: 'qcard' },
-    h('h1', { class: 'big' }, back ? `Welcome back, ${S.name}.` : 'Fit the bed to the sleeper.'),
-    h('p', { class: 'lead' }, back ? `${done} of ${PLAY.length} answered. Pick up where the team needs you.` : 'You meet a sleeper. You say softer, firmer or the same. 20 questions a round.'),
-    h('div', { class: 'row' }, inp, h('button', { class: 'btn', type: 'button', onclick: go }, back ? 'Keep going' : 'Start'))));
+  const chip = t => h('span', null, t);
+  $('v-play').classList.add('is-intro');
+  show(h('div', { class: 'qcard hero-card' },
+      h('div', { class: 'hero-copy' },
+        h('p', { class: 'eyebrow' }, 'Sleep Fit Tune-Up'),
+        h('h1', { class: 'big xl' }, back ? `Welcome back, ${S.name}.` : 'Fit the bed to the sleeper.'),
+        h('p', { class: 'lead' }, back ? `${done} of ${PLAY.length} answered. Pick up where the team needs you.` : 'You meet a sleeper. You say softer, firmer or no change. 20 questions a round.'),
+        h('div', { class: 'row' }, inp, h('button', { class: 'btn', type: 'button', onclick: go }, back ? 'Keep going' : 'Start'))),
+      h('div', { class: 'teaser', 'aria-hidden': 'true' },
+        h('div', { class: 'tz back' }, h('b', null, 'Luis wakes up with a sore neck.'), h('div', { class: 't3' }, chip('Yes'), chip('No'))),
+        h('div', { class: 'tz front' }, h('b', null, 'Sam sleeps on the side.'), h('em', null, 'The top layer under Sam\u2019s shoulders should be'), h('div', { class: 't3 cyc' }, chip('Softer'), chip('No change'), chip('Firmer')), h('strong', { class: 'plus' }, '+15')))),
+    h('div', { class: 'intro-stats', id: 'intro-stats' }));
   pulse();
 }
 function valuePhrase(r) {
@@ -340,7 +409,7 @@ const lower1 = t => t.charAt(0).toLowerCase() + t.slice(1);
 function next() {
   const p = pick();
   if (!p) return allDone();
-  S.phase = 'q'; S.cur = p; p.pend = null;
+  S.phase = 'q'; S.cur = p; p.pend = null; $('v-play').classList.remove('is-intro');
   renderQ(); pulse(); window.scrollTo({ top: 0 });
 }
 function renderQ() {
@@ -388,7 +457,7 @@ function renderQ() {
 function revealBox(r) {
   const mineV = S.mine[r.rule_id], others = stat(r, S.uid), all = stat(r);
   const same = others.vs.filter(v => v.c === mineV.c).length;
-  const head = S.cur.justValid ? `Validated. You locked it in. +${S.cur.pts}` : !others.n ? 'First answer. +15' : same === others.n ? (others.n === 1 ? 'Your teammate said the same.' : `All ${others.n} teammates said the same.`) : same === 0 ? `You stand alone. None of ${others.n} agreed.` : `${same} of ${others.n} teammates said the same.`;
+  const head = S.cur.redo ? (S.cur.redo === 'same' ? 'Consistent. Same as your first answer.' : 'You changed your answer. The new one replaces the old.') : S.cur.justValid ? `Validated. You locked it in. +${S.cur.pts}` : !others.n ? 'First answer. +15' : same === others.n ? (others.n === 1 ? 'Your teammate said the same.' : `All ${others.n} teammates said the same.`) : same === 0 ? `You stand alone. None of ${others.n} agreed.` : `${same} of ${others.n} teammates said the same.`;
   const hasDraft = r.kind === 'feel' && r.status === 'Built' && !r.fixed;
   const now = all.keep != null ? `Team: ${breakdown(r, all)}` : `Team: ${teamText(r, all)}` + (hasDraft ? ` · draft: ${fmt(r.current_value)}` : '');
   const status = all.conf === 'valid' ? 'Validated.' : all.conf === 'split' ? 'No clear winner yet, so the game keeps asking.' : 'Needs more answers to validate.';
@@ -404,15 +473,18 @@ function answer(c, s) {
   if (s != null) rec.s = s;
   if (!cleanVote(r, rec)) return;
   if (S.cur.again) S.revisited.add(r.rule_id);
+  if (S.cur.lap) S.relap.add(r.rule_id);
+  const was = S.mine[r.rule_id]; S.cur.redo = was ? (was.c === c && (was.s == null ? null : was.s) === (s == null ? null : s) ? 'same' : 'changed') : null;
+  if (was && was.n) rec.n = was.n;
   const before = stat(r, S.uid);
   S.mine[r.rule_id] = rec; S.session++; S.phase = 'reveal';
   const after = stat(r), pts = before.n === 0 ? 15 : before.n < 3 ? 12 : 10;
-  S.cur.pts = pts; S.cur.justValid = after.conf === 'valid' && before.n < 3;
+  S.cur.pts = pts; S.cur.justValid = !was && after.conf === 'valid' && before.n < 3;
   if (S.cur.justValid) { sfx('valid'); buzz([12, 50, 22]); } else if (before.n === 0) { sfx('first'); buzz(14); } else { sfx('pick'); buzz(12); }
-  pop('+' + pts);
+  if (!was) pop('+' + pts);
   save(); shuffle(); renderQ(); pulse();
 }
-function skip() { sfx('skip'); const id = S.cur.r.rule_id; S.skipped.add(id); if (S.cur.again) S.revisited.add(id); next(); }
+function skip() { sfx('skip'); const id = S.cur.r.rule_id; S.skipped.add(id); if (S.cur.again) S.revisited.add(id); if (S.cur.lap) S.relap.add(id); next(); }
 function myStats() {
   let seen = 0, match = 0, soft = 0, firm = 0, same = 0;
   for (const id in S.mine) { const r = BY_ID[id]; if (!r) continue; const m = cleanVote(r, S.mine[id]); if (!m) continue;
@@ -440,8 +512,8 @@ function roundEnd() {
   pulse(); window.scrollTo({ top: 0 });
 }
 function allDone() {
-  S.phase = 'done';
-  show(h('div', { class: 'qcard' }, h('h1', { class: 'big' }, 'All caught up.'), h('p', { class: 'lead' }, 'Come back after your teammates have played. Anything the team splits on returns to you.')), sendBox(), h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: () => go('results') }, 'See team results'), h('button', { class: 'btn ghost', type: 'button', onclick: () => { S.skipped.clear(); next(); } }, 'Check again')));
+  S.phase = 'done'; $('v-play').classList.remove('is-intro');
+  show(h('div', { class: 'qcard' }, h('h1', { class: 'big' }, 'All caught up.'), h('p', { class: 'lead' }, 'You have answered everything once. Each person counts once per rule, so the rest is up to your teammates. You can go through them again to check you are consistent. A second answer replaces your first and scores no extra points.')), sendBox(), h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: () => go('results') }, 'See team results'), h('button', { class: 'btn ghost', type: 'button', onclick: () => { S.skipped.clear(); S.relap.clear(); S.lap = true; next(); } }, 'Go through them again')));
   pulse();
 }
 document.addEventListener('keydown', e => {
@@ -454,23 +526,37 @@ document.addEventListener('keydown', e => {
 const FILTERS = { All: () => true, Built: r => r.status === 'Built', Proposed: r => r.status === 'Proposed', Validated: (r, s) => s.conf === 'valid', 'Not clear': (r, s) => s.conf === 'split', 'Needs answers': (r, s) => !r.tech && s.conf !== 'valid' };
 function results() {
   const stats = RULES.map(r => [r, stat(r)]), p = progress(), sc = scores();
-  $('m2-a').style.width = pc(p.ans / p.N) + '%'; $('m2-v').style.width = pc(p.val / p.N) + '%';
-  $('meter2').setAttribute('aria-label', `${p.ans} of ${p.N} rules answered, ${p.val} validated`);
-  $('k-a').textContent = `Answered ${p.ans} of ${p.N}` + (p.ans < p.N ? `, ${p.N - p.ans} to go` : '');
-  $('k-v').textContent = `Validated ${p.val} of ${p.N}` + (p.val < p.N ? `, ${p.N - p.val} to go` : '');
-  $('sum').replaceChildren(...tiles([[String(sc.length), sc.length === 1 ? 'player' : 'players'], [String(p.total), 'answers'], [String(p.split), 'not clear yet'], [String(Math.max(0, p.N * 3 - stats.reduce((t, x) => t + (x[0].tech ? 0 : Math.min(3, x[1].n)), 0))), 'answers still needed, at least']]).children);
-  $('board').replaceChildren(...(sc.length ? boardRows() : [h('li', null, h('b', null, 'Nobody yet'), h('em', null, 'Play a round to get on the board'), h('strong', null, '0'))]));
-  $('chips').replaceChildren(...Object.keys(FILTERS).map(f => h('button', { type: 'button', 'aria-pressed': S.filter === f ? 'true' : 'false', onclick: () => { S.filter = f; results(); } }, f)));
+  const lead = sc[0], second = sc[1], need = Math.max(0, p.N * 3 - stats.reduce((t, x) => t + (x[0].tech ? 0 : Math.min(3, x[1].n)), 0));
+  $('d-lead').replaceChildren(h('span', { class: 'eyebrow' }, 'Current leader'),
+    h('b', { class: 'lead-name' }, lead ? lead.name : 'Nobody yet'),
+    h('p', { class: 'lead-pts' }, lead ? [h('strong', null, lead.pts), ' points \u00B7 ', `${lead.n} answers`] : 'Play a round to take the top spot.'),
+    lead ? h('p', { class: 'lead-gap' }, !second ? 'Alone on the board so far.' : lead.pts === second.pts ? `Tied with ${second.name}.` : `${lead.pts - second.pts} points ahead of ${second.name}.`) : null,
+    h('i', { class: 'orb a' }), h('i', { class: 'orb b' }));
+  const leg = (cls, big, text) => h('li', null, h('u', { class: cls }), h('b', null, big), h('span', null, text));
+  $('d-prog').replaceChildren(h('span', { class: 'eyebrow' }, 'Sleep Fit tuning'),
+    h('div', { class: 'thead' }, h('b', { class: 'tpct' }, p.pct + '%'), h('span', null, p.pct >= 100 ? 'Fully tuned. Every rule is confirmed by the team.' : 'tuned. The goal is 100%: every rule confirmed by at least three teammates who agree.')),
+    h('div', { class: 'thermo', role: 'img', 'aria-label': `Sleep Fit is ${p.pct}% tuned` }, h('i', { class: 'ans', style: `width:${pc(p.ans / p.N)}%` }), h('i', { class: 'val', style: `width:${Math.max(p.tuned * 100, p.total ? 3 : 0).toFixed(1)}%` }), h('u', { style: 'left:25%' }), h('u', { style: 'left:50%' }), h('u', { style: 'left:75%' })),
+    h('div', { class: 'tscale' }, h('span', null, '0'), h('span', null, '25%'), h('span', null, '50%'), h('span', null, '75%'), h('span', null, 'Goal')),
+    h('ul', { class: 'legend' }, leg('val', `${p.val} of ${p.N}`, 'rules confirmed'), leg('ans', `${p.ans} of ${p.N}`, 'rules with a first answer'), leg('spl', String(p.split), 'where the team disagrees'), leg('', String(need), 'more answers needed, at least')));
+  const top = lead ? lead.pts : 1;
+  $('board').replaceChildren(...(sc.length ? sc.map(x => h('li', { class: x.uid === S.uid ? 'me' : null, style: `--w:${(x.pts / top).toFixed(3)}` }, h('b', null, x.name + (x.uid === S.uid ? ' (you)' : '')), h('em', null, `${x.n} answers`), h('strong', null, x.pts))) : [h('li', { style: '--w:0' }, h('b', null, 'Nobody yet'), h('em', null, 'Play a round to get on the board'), h('strong', null, '0'))]));
+  const chaps = []; stats.forEach(([r, s]) => { if (r.tech) return; let c = chaps.find(x => x.name === r.chapter); if (!c) chaps.push(c = { name: r.chapter, n: 0, ans: 0, val: 0 }); c.n++; if (s.n) c.ans++; if (s.conf === 'valid') c.val++; });
+  $('chap').replaceChildren(...chaps.map(c => h('div', { class: 'chrow' }, h('span', null, c.name), h('div', { class: 'chbar', role: 'img', 'aria-label': `${c.val} validated, ${c.ans} answered of ${c.n}` }, h('i', { class: 'ans', style: `width:${pc(c.ans / c.n)}%` }), h('i', { class: 'val', style: `width:${pc(c.val / c.n)}%` })), h('em', null, `${c.val}/${c.n}`))));
+  $('sum').replaceChildren(...tiles([[String(sc.length), sc.length === 1 ? 'player' : 'players'], [String(p.total), 'answers']]).children);
+  $('chips').replaceChildren(...Object.keys(FILTERS).map(f => h('button', { type: 'button', 'aria-pressed': S.filter === f ? 'true' : 'false', onclick: () => { S.filter = f; S.showN = 5; results(); } }, f)));
   const rows = stats.filter(([r, s]) => FILTERS[S.filter](r, s)).map(([r, s]) => {
     const notes = s.vs.filter(v => v.n).map(v => `${v.name || 'Someone'}: ${v.n}`);
     return h('div', { class: 'r' },
       h('div', { class: 'id' }, r.rule_id, h('br'), r.status),
       h('div', { class: 't' }, h('b', null, GENERIC.has(r.answer) ? r.question : `${r.question} ${r.answer}`), h('span', null, `${r.zone} · ${r.layer} · ${r.effect}`)),
       h('div', { class: 'nums' }, h('div', null, h('em', null, 'Draft'), draftText(r)), h('div', { class: 'team' }, h('em', null, 'Team'), teamText(r, s)), h('div', null, h('em', null, 'Answers'), breakdown(r, s))),
-      h('div', null, h('span', { class: 'bar', role: 'img', 'aria-label': `Agreement ${pc(s.agree)}%` }, h('i', { style: `width:${pc(s.agree)}%` })), h('span', { class: 'pill ' + (s.conf === 'valid' ? 'strong' : s.conf) }, r.tech && !s.n ? 'Technical, not asked' : CONF[s.conf] + (s.n ? ` ${pc(s.agree)}%` : ''))),
+      h('div', null, h('span', { class: 'bar', role: 'img', 'aria-label': `Agreement ${pc(s.agree)}%` }, h('i', { style: `width:${pc(s.agree)}%` })), h('span', { class: 'pill ' + (s.conf === 'valid' ? 'strong' : s.conf) }, r.tech && !s.n ? (ASSUMED.has(r.rule_id) ? 'Assumed, not asked' : 'Technical, not asked') : CONF[s.conf] + (s.n ? ` ${pc(s.agree)}%` : ''))),
       notes.length ? h('div', { class: 'notes' }, notes.join('  ·  ')) : null);
   });
-  $('list').replaceChildren(...(rows.length ? rows : [h('p', { class: 'empty' }, p.total ? 'No rules match this filter.' : 'No answers yet. Once the team starts playing, every rule shows its draft number, the team number and how much the team agrees.')]));
+  const shown = Math.min(S.showN || 5, rows.length), more = rows.length - shown;
+  $('more').hidden = more <= 0; $('more-n').textContent = rows.length ? `Showing ${shown} of ${rows.length} rules` : '';
+  $('more-btn').textContent = `Show ${Math.min(10, more)} more`; $('more-all').hidden = more <= 10;
+  $('list').replaceChildren(...(rows.length ? rows.slice(0, shown) : [h('p', { class: 'empty' }, p.total ? 'No rules match this filter.' : 'No answers yet. Once the team starts playing, every rule shows its draft number, the team number and how much the team agrees.')]));
   $('owner').hidden = !(S.isOwner && S.mode === 'team');
 }
 
@@ -527,6 +613,7 @@ $('import').onclick = async () => {
   } catch (e) { msg.textContent = 'That code could not be read or saved. Ask for a fresh copy.'; }
 };
 const rs = on => { $('reset').hidden = on; $('reset2').hidden = !on; $('reset3').hidden = !on; };
+$('more-btn').onclick = () => { S.showN = (S.showN || 5) + 10; results(); }; $('more-all').onclick = () => { S.showN = 999; results(); };
 $('reset').onclick = () => rs(true); $('reset3').onclick = () => rs(false);
 $('reset2').onclick = async () => { rs(false); for (const id of Object.keys(S.team)) { try { await S.db.doc('votes/' + id).delete(); } catch (e) {} } S.mine = {}; S.team = {}; S.session = 0; S.skipped.clear(); S.revisited.clear(); results(); intro(); };
 
@@ -535,11 +622,12 @@ function go(v) { location.hash = v; }
 function route() {
   const v = ['play', 'results', 'how'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'play';
   ['play', 'results', 'how'].forEach(k => { $('v-' + k).hidden = k !== v; });
-  document.querySelectorAll('.nav button').forEach(b => b.setAttribute('aria-current', b.dataset.go === v ? 'true' : 'false'));
+  document.querySelectorAll('.nav button[data-go]').forEach(b => b.setAttribute('aria-current', b.dataset.go === v ? 'true' : 'false'));
   if (v === 'results') results();
+  if (document.body.classList.contains('team') !== (v === 'results')) scene(v === 'results');
   window.scrollTo({ top: 0 });
 }
-document.querySelectorAll('.nav button').forEach(b => b.onclick = () => go(b.dataset.go));
+document.querySelectorAll('.nav button[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
 addEventListener('hashchange', route);
-window.__test = { S, stat, RULES, exportRows, scores, progress, live };
+window.__test = { music: () => ({ on: musicOn, running: !!musT, step: musStep }), S, stat, RULES, exportRows, scores, progress, live };
 intro(); route(); boot();

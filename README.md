@@ -34,6 +34,11 @@ To wipe every answer and start fresh, run `truncate table public.votes;` in the 
   cannot decide a rule.
 - Team weight = the median of all answers in feel steps (one step is Medium to Plush), converted to
   the rule table's unit. Proposed rules use the 0 to 3 strength scale.
-- 78 rules are asked. 21 technical rules (load multipliers, penalties and similar) are not. Spine alignment rules
+- 74 rules are asked. 21 technical rules (load multipliers, penalties and similar) and the 4 standard build
+  rules are not: the game assumes the top model, three zones a side and two sides. Spine alignment rules
   are asked as plain yes or no plus "how much"; strength 2 of 3 equals the drafted value.
 - Points: 10 per answer, 15 for the first answer on a rule, 12 for the second or third, 2 for a note.
+- One voice per person per rule: the same name on two devices counts once (latest answer wins), so nobody
+  can validate a rule alone. A second pass replaces earlier answers and scores no extra points.
+- "Tuned" is the share of the goal reached: a validated rule counts in full, an unvalidated one up to two thirds.
+- Music is an original theme synthesized in the browser. Music and sound effects have separate switches.
