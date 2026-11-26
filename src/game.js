@@ -1,4 +1,8 @@
 const RULES = __RULES__;
+/* proposed rules added from Patrick's feedback (2026-11-26): a sore neck is usually the pillow, or too firm under the shoulders */
+const SRC2 = 'Not in the built logic. Proposed by Patrick in the team game, 2026-11-26.';
+RULES.push({ rule_id: 'NEW-39', status: 'Proposed', chapter: 'Shoulders and neck', question: 'Where do you wake up sore?', answer: 'Neck', zone: 'Shoulders', layer: 'Comfort', effect: 'Softer', current_value: null, unit: 'to be weighted', team_weight: null, team_notes: null, plain_explanation: 'A sore neck often means the shoulder cannot sink in enough, so the neck bends.', source: SRC2 },
+  { rule_id: 'NEW-40', status: 'Proposed', chapter: 'Shoulders and neck', question: 'Where do you wake up sore?', answer: 'Neck', zone: 'Head', layer: 'Pillow', effect: 'Check the pillow height before changing the bed', current_value: null, unit: 'to be weighted', team_weight: null, team_notes: null, plain_explanation: 'A sore neck is usually a pillow problem first.', source: SRC2 });
 const COLS = ['rule_id','status','chapter','question','answer','zone','layer','effect','current_value','unit','team_weight','team_notes','plain_explanation','source'];
 const ROUND = 20;
 const GENERIC = new Set(['Any', 'Everyone', 'Both', 'Both true']);
@@ -9,18 +13,40 @@ const FEEL_SIZES = [['A little', 'A quarter step', .25, 1], ['Half a step', '', 
 const PULL_SIZES = [['A nudge', 'One voice among many', 0, 1], ['A real pull', 'Usually wins', 0, 2], ['It decides', 'Outranks the body answers', 0, 3]];
 /* sleeper presets for built rules: [field, what is different, compared with] */
 const SIDE = ['sleeps', 'sleeps on the side'], STOM = ['sleeps', 'sleeps on the stomach'];
-const MALE = ['frame', 'has a typical male frame, with broader shoulders'], FEM = ['frame', 'has a typical female frame, with fuller hips'];
-const SHO = ['frame', 'has very broad shoulders'], HIP = ['frame', 'has very wide hips'], CRV = ['frame', 'has a very curvy waist and seat'];
-const BMI = ['build', 'has a heavier build: 5\u20198\u201D and 224 lb'];
+const tell = t => ['says', t];
+const MALE = ['frame', 'has a V shape: broad shoulders, narrow hips'], FEM = ['frame', 'has an hourglass shape: hips fuller than the shoulders'];
+const SHO = ['frame', 'has broad, heavy shoulders'], HIP = ['frame', 'carries most of their weight in the hips'], CRV = ['frame', 'is curvy: a narrow waist and a fuller seat'];
+const BMI = ['build', 'is heavyset: 5\u20198\u201D and 224 lb'];
 const sore = w => ['sore', 'wakes up with ' + w];
 const P = {
   'POS-SIDE-01': SIDE, 'POS-SIDE-02': SIDE, 'POS-SIDE-03': SIDE, 'POS-STOM-01': STOM, 'POS-STOM-02': STOM, 'POS-STOM-03': STOM, 'POS-STOM-04': STOM,
-  'FRM-MALE-01': MALE, 'FRM-MALE-02': MALE, 'FRM-MALE-03': MALE, 'FRM-MALE-04': ['frame', 'has a typical male frame with narrow hips'], 'FRM-FEM-01': FEM, 'FRM-FEM-02': FEM,
-  'SHP-SHO-01': SHO, 'SHP-SHO-02': SHO, 'SHP-HIP-01': HIP, 'SHP-HIP-02': HIP, 'SHP-CRV-01': CRV, 'SHP-CRV-02': CRV, 'SHP-LEG-01': ['frame', 'has very long legs'],
-  'WGT-BMI-01': BMI, 'WGT-BMI-02': BMI, 'WGT-BMI-03': BMI, 'WGT-BMI-04': BMI, 'WGT-BMI-05': ['build', 'has a heavy build: 5\u20198\u201D and 205 lb'], 'WGT-BMI-06': ['build', 'has a very heavy build: 5\u20198\u201D and 270 lb'],
-  'SOR-SHO-01': sore('sore shoulders'), 'SOR-HIP-01': sore('sore hips'), 'SOR-HIP-02': sore('sore hips'), 'SOR-BCK-01': sore('a stiff lower back'), 'SOR-BCK-02': sore('a stiff lower back'), 'SOR-BCK-03': sore('a stiff lower back'), 'SOR-KNE-01': sore('sore knees')
+  'FRM-MALE-01': MALE, 'FRM-MALE-02': MALE, 'FRM-MALE-03': MALE, 'FRM-MALE-04': ['frame', 'has a V shape: broad shoulders, narrow hips'], 'FRM-FEM-01': FEM, 'FRM-FEM-02': FEM,
+  'SHP-SHO-01': SHO, 'SHP-SHO-02': SHO, 'SHP-HIP-01': HIP, 'SHP-HIP-02': HIP, 'SHP-CRV-01': CRV, 'SHP-CRV-02': CRV, 'SHP-LEG-01': ['frame', 'is tall, with very long legs'],
+  'WGT-BMI-01': BMI, 'WGT-BMI-02': BMI, 'WGT-BMI-03': BMI, 'WGT-BMI-04': BMI, 'WGT-BMI-05': ['build', 'is solidly built: 5\u20198\u201D and 205 lb'], 'WGT-BMI-06': ['build', 'is very heavy: 5\u20198\u201D and 270 lb'],
+  'SOR-SHO-01': sore('sore shoulders'), 'SOR-HIP-01': sore('sore hips'), 'SOR-HIP-02': sore('sore hips'), 'SOR-BCK-01': sore('a stiff lower back'), 'SOR-BCK-02': sore('a stiff lower back'), 'SOR-BCK-03': sore('a stiff lower back'), 'SOR-KNE-01': sore('sore knees'),
+  'NEW-02': tell('moves a lot at night'), 'NEW-03': tell('often sits or sleeps on the edge of the bed'), 'NEW-04': tell('gets a numb arm at night'), 'NEW-05': tell('likes the shoulder to sink in'), 'NEW-06': tell('likes the shoulder to be held up'),
+  'NEW-08': tell('says the bed at home sags like a hammock'), 'NEW-09': tell('has a gap under the lower back when lying flat'), 'NEW-10': tell('feels pressure at the heels or knees'), 'NEW-11': tell('has restless legs'),
+  'NEW-13': tell('likes to sink into a bed'), 'NEW-14': tell('likes to float on top of a bed'), 'NEW-15': tell('likes a slow hug from a bed'), 'NEW-16': tell('likes a quick bounce from a bed'), 'NEW-17': tell('likes something between a slow hug and a quick bounce'),
+  'NEW-18': tell('says the bed at home is too soft'), 'NEW-19': tell('says the bed at home is too firm'), 'NEW-20': tell('wants the very top to feel very plush'), 'NEW-21': tell('sleeps hot'), 'NEW-22': tell('sleeps cold'),
+  'NEW-23': tell('says natural materials are very important'), 'NEW-26': tell('gets woken up by a partner\u2019s movement'), 'NEW-33': tell('says cooling and pressure relief are very important'), 'NEW-39': sore('a sore neck')
 };
-const AGREE_NEW = new Set(['NEW-01','NEW-07','NEW-12','NEW-24','NEW-25','NEW-27','NEW-28','NEW-29','NEW-30','NEW-31','NEW-32','NEW-34','NEW-35','NEW-36','NEW-37','NEW-38']);
+/* yes or no rules, told as a sleeper: [what we know, the question] */
+const AQ = {
+  'POS-SIDE-07': [w => `${w} sleeps on the side.`, 'Should the wider of the shoulders and hips sink deeper, so the spine stays straight?'],
+  'CHK-ALN-01': [() => 'Every bed gets a straight-spine check.', 'We try each shoulder and hip combination and keep the one with the straightest spine. Keep doing that?'],
+  'PIL-GAP-01': [() => 'The pillow is part of the fit.', 'Thin, medium or thick is picked to fill the gap between head and mattress once the shoulder has sunk in. Keep doing that?'],
+  'NEW-01': [w => `${w} falls asleep in one position and wakes up in another.`, 'Should the bed be built to suit both positions?'],
+  'NEW-07': [w => `${w} sleeps with an arm under the pillow.`, 'Should the pillow go one size lower?'],
+  'NEW-12': [w => `${w}\u2019s feet reach the end of the bed.`, 'Should we suggest the longer size?'],
+  'NEW-24': [w => `${w} has a latex allergy.`, 'Should that rule out latex everywhere in the bed?'],
+  'NEW-25': [w => `${w} is sensitive to wool.`, 'Should that rule out the wool fiber layer?'],
+  'NEW-27': [w => `${w}\u2019s body is likely to change in the next few years.`, 'Should we point out which parts to expect to swap later?'],
+  'NEW-28': [w => `${w} is heavyset and wants a soft top.`, 'Should the bed get a second comfort layer, so it is soft on top without losing support?'],
+  'NEW-32': [w => `${w} has no preference for what holds the bed up.`, 'Should pocketed coils be the default?'],
+  'NEW-34': [w => `${w} wants natural and performance, both.`, 'Should the bed be pocketed coils, latex first, with memory foam on top?'],
+  'NEW-40': [w => `${w} wakes up with a sore neck.`, 'Before changing the bed, should we check the pillow height first?']
+};
+const AGREE_NEW = new Set(['NEW-40','NEW-01','NEW-07','NEW-12','NEW-24','NEW-25','NEW-27','NEW-28','NEW-29','NEW-30','NEW-31','NEW-32','NEW-34','NEW-35','NEW-36','NEW-37','NEW-38']);
 RULES.forEach((r, i) => {
   const num = typeof r.current_value === 'number' && r.current_value !== 0, built = r.status === 'Built';
   r.dir = /soft/i.test(r.effect) ? 'softer' : 'firmer';
@@ -28,6 +54,7 @@ RULES.forEach((r, i) => {
   if (built) { if (P[r.rule_id]) { r.kind = 'feel'; r.fixed = !num; r.p = P[r.rule_id]; } else r.kind = num ? 'tune' : 'agree'; }
   else if (AGREE_NEW.has(r.rule_id)) r.kind = 'agree';
   else r.kind = /^(Softer|Firmer|One step)/.test(r.effect) ? 'feel' : 'pull';
+  if (!built && P[r.rule_id]) r.p = P[r.rule_id];
   r.step = r.layer === 'Support' ? 0.28 : r.layer === 'Comfort' ? 0.26 : 0.27;
   r.mult = r.unit.startsWith('score points across') ? 2 : 1;      /* asked against an average sleeper = half the range */
   r.per = r.unit.startsWith('score points per BMI') ? 10 : 1;     /* asked for a sleeper ten BMI points heavier */
@@ -35,14 +62,13 @@ RULES.forEach((r, i) => {
 const BY_ID = Object.fromEntries(RULES.map(r => [r.rule_id, r]));
 /* the technical numbers (load multipliers, penalties, tolerances) are not gut calls, so the game does not ask them */
 /* construction is not up for a vote: the game assumes the top model (three zones a side, two sides), so the standard build rules are not asked */
-const ASSUMED = new Set(['NEW-35', 'NEW-36', 'NEW-37', 'NEW-38']);
+const ASSUMED = new Set(['NEW-29', 'NEW-30', 'NEW-31', 'NEW-35', 'NEW-36', 'NEW-37', 'NEW-38']);
 const TECH = new Set(['POS-BACK-00', 'WGT-BMI-07', 'WGT-QCK-02', ...ASSUMED]);
 /* alignment rules are engine numbers, so they are asked as a plain judgment: yes or no, then how much.
    The team's strength (0 to 3) converts to the rule's own unit: zero + per * strength. Strength 2 is today's value. */
 const ALIGN_SIZES = [['A little', '', 0, 1], ['Clearly', '', 0, 2], ['A lot', '', 0, 3]];
 const straighter = who => `Because of that, should the bed hold ${who}\u2019s spine straighter than usual?`;
 const ALIGN = {
-  'SOR-NCK-01': { p: sore('a sore neck'), ask: straighter, sub: 'A straighter spine can mean giving up a little softness.', zero: .30, per: -.06 },
   'SOR-BCK-05': { p: sore('a stiff lower back'), ask: straighter, sub: 'A straighter spine can mean giving up a little softness.', zero: .30, per: -.06 },
   'SHP-CRV-04': { p: ['frame', 'sleeps on the back and has a very curvy waist and seat'], ask: who => `Should ${who}\u2019s hips be allowed to sink a little deeper before it counts as sagging?`, sub: 'A curvier seat needs more room to keep the spine straight.', zero: 0, per: .003 },
   'CHK-ALN-02': { head: 'Every bed is tuned to keep the spine straight.', ask: () => 'Should it also stay close to the feel the sleeper\u2019s answers pointed to, even if another feel is slightly straighter?', sub: 'Yes keeps the bed near what the sleeper told us. No lets the straightest spine win.', zero: 0, per: .06 }
@@ -426,7 +452,7 @@ function renderQ() {
       : r.al ? [h('p', { class: 'kicker' }, 'For every sleeper'), h('h1', { class: 'big sm' }, r.al.head)]
       : [h('p', { class: 'kicker' }, `We ask ${r.who}:`), h('h1', { class: 'big sm' }, r.question), h('p', { class: 'ansline' }, `${r.who} says: `, h('b', null, `\u201C${r.answer}\u201D`))];
     if (r.kind === 'feel') {
-      ask = `Because of that, ${placeWords(r)} should be`;
+      ask = `What would you do with ${placeWords(r)}?`;
       sub = layerHint(r);
       const d = c => r.fixed ? () => answer(c) : c === 'same' ? () => answer('same') : choose(c);
       body = [h('div', { class: 'trio' }, opt('softer', 'Softer', '', d('softer'), picked === 'softer'), opt('same', 'No change', '', d('same'), picked === 'same'), opt('firmer', 'Firmer', '', d('firmer'), picked === 'firmer')),
@@ -438,15 +464,16 @@ function renderQ() {
     }
   } else {
     const rule = r.say || (generic ? `${r.question.replace(/^Applies to /, '').replace(/^./, c => c.toUpperCase())}: ${lower1(r.effect)}.` : `If someone answers \u201C${r.answer}\u201D to \u201C${r.question}\u201D: ${lower1(r.effect)}.`);
-    top = [h('p', { class: 'kicker' }, built ? 'A rule in the bed today' : 'A proposed rule'), h('h1', { class: 'big sm' }, rule.replace(/\.\.$/, '.')), h('p', { class: 'reason' }, r.plain_explanation)];
+    const aq = AQ[r.rule_id];
+    top = aq ? [h('h1', { class: 'big sm' }, aq[0](r.who))] : [h('p', { class: 'kicker' }, built ? 'A rule in the bed today' : 'A proposed rule'), h('h1', { class: 'big sm' }, rule.replace(/\.\.$/, '.')), h('p', { class: 'reason' }, r.plain_explanation)];
     if (r.kind === 'tune') {
       const tol = r.unit.startsWith('allowed alignment');
       ask = 'Is that the right size?';
       body = h('div', { class: 'duo' }, opt('less', tol ? 'Stricter' : 'Turn it down', 'Toward ' + fmt(scaled(r, .5)), () => answer('less'), picked === 'less'), opt('more', tol ? 'Looser' : 'Turn it up', 'Toward ' + fmt(scaled(r, 1.5)), () => answer('more'), picked === 'more'));
       mid = h('button', { class: 'link', type: 'button', 'aria-pressed': picked === 'right' ? 'true' : 'false', disabled: lock, onclick: () => answer('right') }, `It\u2019s right at ${fmt(r.current_value)}`);
     } else {
-      ask = built ? 'Do you agree with this rule?' : 'Should this become a rule?';
-      body = h('div', { class: 'duo' }, opt('keep', 'Yes', built ? 'Keep it' : 'Add it', () => answer('keep'), picked === 'keep'), opt('drop', 'No', built ? 'Drop it' : 'Leave it out', () => answer('drop'), picked === 'drop'));
+      ask = aq ? aq[1] : built ? 'Do you agree with this rule?' : 'Should this become a rule?';
+      body = h('div', { class: 'duo' }, opt('keep', 'Yes', aq ? '' : built ? 'Keep it' : 'Add it', () => answer('keep'), picked === 'keep'), opt('drop', 'No', aq ? '' : built ? 'Drop it' : 'Leave it out', () => answer('drop'), picked === 'drop'));
     }
   }
   show(h('span', { class: 'why-tag' }, tag), h('div', { class: 'qcard' }, top, h('h2', { class: 'ask' }, ask), sub ? h('p', { class: 'kicker' }, sub) : null), body,
