@@ -328,7 +328,10 @@ body.team .stack.k1 { left: 40vw; top: -20vh; } body.team .stack.k2 { left: -30v
 .chbar { position: relative; height: 10px; border-radius: 5px; background: rgb(35 31 32 / .08); overflow: hidden; } .chbar i { position: absolute; inset: 0 auto 0 0; border-radius: 5px; transition: width .8s var(--ease); } .chbar .ans { background: var(--rose); } .chbar .val { background: var(--mulberry); }
 .tiles.mini { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-top: 6px; } .tiles.mini .tile { background: rgb(255 255 255 / .5); box-shadow: none; padding: 12px 14px; -webkit-backdrop-filter: none; backdrop-filter: none; } .tiles.mini .tile b { font-weight: 400; font-size: 28px; }
 .more { display: flex; gap: 12px 20px; flex-wrap: wrap; align-items: center; justify-content: space-between; padding-bottom: 30px; font-weight: 600; }
-@media (max-width: 520px) { .chrow { grid-template-columns: minmax(0, 7.5em) minmax(0, 1fr) 3em; } }
+@media (max-width: 520px) {
+  .chrow { grid-template-columns: minmax(0, 10.5em) minmax(0, 1fr) 2.8em; gap: 10px; } .chrow span { white-space: normal; line-height: 1.25; }
+  .board li { grid-template-columns: 34px minmax(0, 1fr) auto; row-gap: 2px; } .board li b { grid-column: 2; overflow-wrap: break-word; } .board li em { grid-column: 2; grid-row: 2; } .board li strong { grid-column: 3; grid-row: 1; }
+}
 @media (min-width: 900px) {
   .dash { padding-block: 44px 8px; gap: 26px; } .dgrid { grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 22px; }
   .leadc { grid-column: span 5; min-height: 320px; padding: 34px; } .progc { grid-column: span 7; padding: 34px; } .boardc { grid-column: span 5; padding: 30px 34px; } .chapc { grid-column: span 7; padding: 30px 34px; }
