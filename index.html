@@ -551,11 +551,11 @@ const ASSUMED = new Set(['NEW-29', 'NEW-30', 'NEW-31', 'NEW-35', 'NEW-36', 'NEW-
 const TECH = new Set(['POS-BACK-00', 'WGT-BMI-07', 'WGT-QCK-02', 'NEW-42', 'NEW-48', 'NEW-49', 'NEW-50', 'NEW-51', 'NEW-52', 'NEW-53', ...ASSUMED]);
 /* alignment rules are engine numbers, so they are asked as a plain judgment: yes or no, then how much.
    The team's strength (0 to 3) converts to the rule's own unit: zero + per * strength. Strength 2 is today's value. */
-const ALIGN_SIZES = [['A little', '', 0, 1], ['Clearly', '', 0, 2], ['A lot', '', 0, 3]];
+const ALIGN_SIZES = [['A little', '', 0, 1], ['A fair amount', '', 0, 2], ['A lot', '', 0, 3]];
 const straighter = who => `Because of that, should the bed hold ${who}\u2019s spine straighter than usual?`;
 const ALIGN = {
-  'SOR-BCK-05': { p: sore('a stiff lower back'), ask: straighter, sub: 'A straighter spine can mean giving up a little softness.', zero: .30, per: -.06 },
-  'SHP-CRV-04': { p: ['frame', 'sleeps on the back and has a very curvy waist and seat'], ask: who => `Should ${who}\u2019s hips be allowed to sink a little deeper before it counts as sagging?`, sub: 'A curvier seat needs more room to keep the spine straight.', zero: 0, per: .003 },
+  'SOR-BCK-05': { p: sore('a stiff lower back'), ask: straighter, sub: 'A straighter spine can mean giving up a little softness.', how: 'How much straighter?', zero: .30, per: -.06 },
+  'SHP-CRV-04': { p: ['frame', 'sleeps on the back and has a very curvy waist and seat'], ask: who => `Should ${who}\u2019s hips be allowed to sink a little deeper before it counts as sagging?`, sub: 'A curvier seat needs more room to keep the spine straight.', how: 'How much deeper?', zero: 0, per: .003 },
   'CHK-ALN-02': { head: 'Every bed is tuned to keep the spine straight.', ask: () => 'Should it also stay close to the feel the sleeper\u2019s answers pointed to, even if another feel is slightly straighter?', sub: 'Yes keeps the bed near what the sleeper told us. No lets the straightest spine win.', zero: 0, per: .06 }
 };
 const SAY = { 'CHK-ALN-01': 'For every sleeper, the bed tests each shoulder and hip combination and keeps the one with the straightest spine.' };
@@ -1054,7 +1054,7 @@ function renderQ() {
     } else {
       ask = r.al ? r.al.ask(r.who) : r.effect.startsWith('Adds weight toward ') ? `Should that push ${r.who}\u2019s bed toward ${r.effect.slice(19)}?` : `Because of that, should we: ${lower1(r.effect)}?`; sub = r.al ? r.al.sub : r.plain_explanation;
       body = [h('div', { class: 'duo' }, opt('yes', 'Yes', '', choose('yes'), picked === 'yes'), opt('no', 'No', '', () => answer('no'), picked === 'no')),
-        sized ? [h('h2', { class: 'ask solo' }, r.al ? 'How much?' : 'How hard?'), sizes(r.al ? ALIGN_SIZES : PULL_SIZES, 'trio')] : null];
+        sized ? [h('h2', { class: 'ask solo' }, r.al ? (r.al.how || 'How much?') : 'How hard?'), sizes(r.al ? ALIGN_SIZES : PULL_SIZES, 'trio')] : null];
     }
   } else {
     const rule = r.say || (generic ? `${r.question.replace(/^Applies to /, '').replace(/^./, c => c.toUpperCase())}: ${lower1(r.effect)}.` : `If someone answers \u201C${r.answer}\u201D to \u201C${r.question}\u201D: ${lower1(r.effect)}.`);
