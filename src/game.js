@@ -491,7 +491,7 @@ function intro() {
         h('div', { class: 'back-names', id: 'back-names', hidden: true })),
       h('div', { class: 'teaser', 'aria-hidden': 'true' },
         h('div', { class: 'tz back' }, h('b', null, 'Luis wakes up with a sore neck.'), h('div', { class: 't3' }, chip('Yes'), chip('No'))),
-        h('div', { class: 'tz front' }, h('b', null, 'Sam sleeps on the side.'), h('em', null, 'Under Sam\u2019s shoulders: a Medium top layer on Firm support.'), h('div', { class: 't3 cyc' }, chip('Softer'), chip('Keep Medium'), chip('Firmer')), h('strong', { class: 'plus' }, '+15')))),
+        h('div', { class: 'tz front' }, h('b', null, 'Sam sleeps on the side.'), h('em', null, 'Shoulders now: Medium top \u00B7 Firm support'), h('div', { class: 't3 cyc' }, chip('Softer'), chip('Keep Medium'), chip('Firmer')), h('strong', { class: 'plus' }, '+15')))),
     h('div', { class: 'intro-stats', id: 'intro-stats' }));
   pulse();
 }
@@ -534,36 +534,29 @@ function renderQ() {
   const va = S.cur.va || 0;
   if (r.kind === 'pick') {
     const pre = r.pre, who = r.who, pos = r.pos.toLowerCase(), size = pre.example_size, bt = pre.body_type, low = bt[0].toLowerCase() + bt.slice(1);
-    const part = (r.sup ? 'the support under ' : 'the top layer under ') + `${who}’s ${r.zone.toLowerCase()}`, Part = part[0].toUpperCase() + part.slice(1);
-    top = [[h('h1', { class: 'big sm' }, `${who} sleeps on the ${pos}.`), h('p', { class: 'fact' }, `${bt} · ${size}`)],
-      [h('p', { class: 'eyebrow' }, `Meet ${who} · ${size}`), h('h1', { class: 'big sm' }, `${bt}. A ${pos} sleeper.`)],
-      [h('h1', { class: 'big sm' }, `Picture ${who}: ${low}.`), h('p', { class: 'fact' }, `Sleeps on the ${pos} · ${size}`)]][va % 3];
-    ask = [`How firm would you make ${part}?`, `What would you pick for ${part}?`, `${Part} should be`][(va + (va > 2 ? 1 : 0)) % 3];
-    sub = r.sup ? 'The support is the coils or core underneath. Assume the top layer is right for this sleeper.' : 'The top layer is the comfort layer you feel first. Assume the support underneath is right for this sleeper.';
+    const layer = r.sup ? 'support' : 'top layer', z = r.zone.toLowerCase();
+    top = [[h('h1', { class: 'big sm' }, `${who} sleeps on the ${pos}.`), h('p', { class: 'fact' }, `${bt} \u00B7 ${size}`)],
+      [h('p', { class: 'eyebrow' }, `Meet ${who} \u00B7 ${size}`), h('h1', { class: 'big sm' }, `${bt}. A ${pos} sleeper.`)],
+      [h('h1', { class: 'big sm' }, `Picture ${who}: ${low}.`), h('p', { class: 'fact' }, `Sleeps on the ${pos} \u00B7 ${size}`)]][va % 3];
+    ask = [`${layer[0].toUpperCase() + layer.slice(1)} under the ${z}?`, `Under the ${z}, the ${layer} should be`, `Pick the ${layer} for the ${z}`][(va + (va > 2 ? 1 : 0)) % 3];
+    sub = null;
     body = h('div', { class: 'trio' }, r.opts.map((f, x) => opt('f' + x, f, '', () => answer('f' + x), picked === 'f' + x)));
   } else
   if (r.kind === 'feel' || r.kind === 'pull') {
     const preset = r.p, sized = lock ? mineV.s != null : (pend && pend !== 'same' && pend !== 'no' && !r.fixed);
-    /* "average" spelled out, and never said about the thing the question is about */
-    const avg = !preset ? [] : preset[0] === 'build' ? ['Average shape, nothing else unusual.', 'An average shape, and no aches or special wishes.', 'Nothing else stands out.']
-      : preset[0] === 'frame' ? ['Average weight for their height, nothing else unusual.', 'Average weight, and no aches or special wishes.', 'Nothing else stands out.']
-      : ['Average height, weight and shape otherwise.', 'Average build, and nothing else unusual.', 'Average height and weight. Nothing else stands out.'];
+    /* the starting bed in one short line: what an average back sleeper gets (Medium on top, Firm underneath) */
+    const zoneW = whole(r) ? 'Whole side' : r.zone, start = r.kind === 'feel' ? h('p', { class: 'fact' }, `${zoneW} now: Medium top \u00B7 Firm support`) : null, avg = [start, start, start];
     top = preset
-      ? [[h('h1', { class: 'big sm' }, `${r.who} ${preset[1]}.`), h('p', { class: 'kicker' }, avg[0])],
-         [h('p', { class: 'eyebrow' }, `Meet ${r.who}`), h('h1', { class: 'big sm' }, `${r.who} ${preset[1]}.`), h('p', { class: 'kicker' }, avg[1])],
-         [h('h1', { class: 'big sm' }, `Picture this: ${r.who} ${preset[1]}.`), h('p', { class: 'kicker' }, avg[2])]][va % 3]
+      ? [[h('h1', { class: 'big sm' }, `${r.who} ${preset[1]}.`), avg[0]],
+         [h('p', { class: 'eyebrow' }, `Meet ${r.who}`), h('h1', { class: 'big sm' }, `${r.who} ${preset[1]}.`), avg[1]],
+         [h('h1', { class: 'big sm' }, `Picture this: ${r.who} ${preset[1]}.`), avg[2]]][va % 3]
       : r.al ? [h('p', { class: 'kicker' }, 'For every sleeper'), h('h1', { class: 'big sm' }, r.al.head)]
       : [h('p', { class: 'kicker' }, `We ask ${r.who}:`), h('h1', { class: 'big sm' }, r.question), h('p', { class: 'ansline' }, `${r.who} says: `, h('b', null, `\u201C${r.answer}\u201D`))];
     if (r.kind === 'feel') {
-      /* the starting point is the whole bed under that zone, both layers, so the answer has a place to start from:
-         what an average back sleeper gets. Medium on top, Firm underneath (the middle of each scale) */
-      const both = r.layer.startsWith('Comfort and s'), sup = r.layer === 'Support', base = sup ? 'Firm' : 'Medium', whose = r.who + '’s';
-      const where = whole(r) ? `Across ${whose} whole side` : `Under ${whose} ${r.zone.toLowerCase()}`, what = both ? 'it' : sup ? 'the support' : 'the top layer';
-      ask = [`${where}: a Medium top layer on Firm support. What would you do${both ? '' : ' with ' + what}?`,
-        `${where}, the bed starts Medium on top and Firm underneath. How would you change ${what}?`,
-        `${where}: Medium on top, Firm support below. Would you change ${what}?`][(va + (va > 2 ? 1 : 0)) % 3];
-      sub = `That is what an average back sleeper gets. ${both ? 'Softer or firmer applies to both layers.' : sup ? 'You are changing the support only. The top layer stays Medium.' : 'You are changing the top layer only. The support stays Firm.'}`;
-      const keepLabel = both ? 'Keep it' : `Keep ${base}`;
+      const both = r.layer.startsWith('Comfort and s'), sup = r.layer === 'Support', base = sup ? 'Firm' : 'Medium', what = both ? 'The bed there' : sup ? 'The support' : 'The top layer';
+      ask = [`${what} should be`, `${what}: what would you do?`, `Would you change ${what.toLowerCase()}?`][(va + (va > 2 ? 1 : 0)) % 3];
+      sub = null;
+      const keepLabel = both ? 'Keep both' : `Keep ${base}`;
       const d = c => r.fixed ? () => answer(c) : c === 'same' ? () => answer('same') : choose(c);
       body = [h('div', { class: 'trio' }, opt('softer', 'Softer', '', d('softer'), picked === 'softer'), opt('same', keepLabel, '', d('same'), picked === 'same'), opt('firmer', 'Firmer', '', d('firmer'), picked === 'firmer')),
         sized ? [h('h2', { class: 'ask solo' }, `How much ${picked}?`), sizes(FEEL_SIZES, 'quad')] : null];
