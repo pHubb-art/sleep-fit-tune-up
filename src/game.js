@@ -371,12 +371,12 @@ function setSnd() { const b = $('snd'); b.setAttribute('aria-label', muted ? 'So
 $('snd').onclick = () => { muted = !muted; ls.set('tb-mute', muted); setSnd(); sfx('tap'); };
 setSnd();
 
-/* ---------- music: an original looping theme, played by the browser (harp, flute and a soft bass). No audio files. ---------- */
+/* ---------- music: an original looping tune in a light, bouncy puzzle-game mood (marimba, plucked chords, a hopping bass). No audio files. ---------- */
 let musicOn = ls.get('tb-music') !== false, MG = null, musT = 0, musStep = 0, musNext = 0;
-const hz = m => 440 * Math.pow(2, (m - 69) / 12), EIGHTH = 0.3;
-const CHORDS = [[50, 4], [54, 3], [55, 4], [57, 4], [47, 3], [55, 4], [52, 3], [57, 4]];   /* root, third (4 major, 3 minor), one bar each */
-const HARP = [0, 7, 12, 'T', 19, 'T', 12, 7];
-const TUNE = [[69, 3], [74, 3], [76, 2], [78, 4], [76, 2], [73, 2], [74, 3], [71, 3], [67, 2], [69, 6], [0, 2], [71, 3], [74, 3], [78, 2], [79, 4], [78, 2], [74, 2], [76, 3], [79, 3], [78, 2], [76, 6], [0, 2]];
+const hz = m => 440 * Math.pow(2, (m - 69) / 12), EIGHTH = 0.21;
+const CHORDS = [[48, 4], [45, 3], [41, 4], [43, 4], [48, 4], [40, 3], [41, 4], [43, 4]];   /* root, third (4 major, 3 minor), one bar each */
+const TUNE = [[76, 1], [79, 1], [84, 2], [79, 1], [76, 1], [79, 2], [81, 1], [76, 1], [81, 2], [84, 1], [81, 1], [76, 2], [77, 1], [81, 1], [84, 2], [81, 1], [77, 1], [81, 2], [79, 1], [83, 1], [86, 2], [83, 2], [79, 2],
+  [84, 1], [79, 1], [76, 2], [79, 1], [84, 1], [88, 2], [83, 1], [79, 1], [76, 2], [79, 1], [83, 1], [79, 2], [81, 1], [84, 1], [89, 2], [84, 1], [81, 1], [77, 2], [79, 1], [83, 1], [86, 1], [91, 1], [86, 2], [0, 2]];
 const TUNE_AT = {}; { let at = 0; TUNE.forEach(([m, d]) => { if (m) TUNE_AT[at] = [m, d]; at += d; }); }
 function voice(type, f, t, peak, attack, len, vib) {
   const o = AC.createOscillator(), gn = AC.createGain(); o.type = type; o.frequency.value = f;
@@ -389,10 +389,9 @@ function musTick() {
   if (!musicOn || !AC || document.hidden) return;
   while (musNext < AC.currentTime + 0.7) {
     const bar = Math.floor(musStep / 8) % 8, i = musStep % 8, [root, third] = CHORDS[bar], t = musNext;
-    const hp = HARP[i] === 'T' ? 12 + third : HARP[i];
-    voice('triangle', hz(root + hp), t, .05, .008, 1.5); voice('sine', hz(root + hp + 12), t, .012, .008, 1.1);
-    if (i === 0) voice('sine', hz(root - 12), t, .07, .05, EIGHTH * 8);
-    const m = TUNE_AT[musStep % 64]; if (m) voice('sine', hz(m[0]), t, .055, .07, m[1] * EIGHTH - .05, true);
+    if (i === 0 || i === 4) voice('triangle', hz(root + (i ? 7 : 0)), t, .09, .006, .26);                       /* hopping bass */
+    if (i === 2 || i === 6) { voice('sine', hz(root + 12 + third), t, .028, .004, .16); voice('sine', hz(root + 19), t, .028, .004, .16); }   /* off-beat pluck */
+    const m = TUNE_AT[musStep % 64]; if (m) { const f = hz(m[0]); voice('sine', f, t, .075, .004, .22 + m[1] * .12); voice('sine', f * 4, t, .012, .002, .07); }   /* marimba */
     musStep++; musNext += EIGHTH;
   }
 }
