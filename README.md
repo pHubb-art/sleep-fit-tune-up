@@ -34,5 +34,6 @@ To wipe every answer and start fresh, run `truncate table public.votes;` in the 
   cannot decide a rule.
 - Team weight = the median of all answers in feel steps (one step is Medium to Plush), converted to
   the rule table's unit. Proposed rules use the 0 to 3 strength scale.
-- 73 rules are asked. 26 technical rules (load multipliers, tolerances and similar) are not.
+- 78 rules are asked. 21 technical rules (load multipliers, penalties and similar) are not. Spine alignment rules
+  are asked as plain yes or no plus "how much"; strength 2 of 3 equals the drafted value.
 - Points: 10 per answer, 15 for the first answer on a rule, 12 for the second or third, 2 for a note.

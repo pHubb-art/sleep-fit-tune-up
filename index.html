@@ -295,12 +295,12 @@ h2.ask.solo { justify-self: start; background: var(--glass); box-shadow: var(--g
     <section id="v-how" hidden>
     <div class="doc wrap">
       <h1>How it works</h1>
-      <section><h2>What you are teaching</h2><p>Sleep Fit turns a sleeper's answers into a bed. Behind it sits a table of 99 rules. 61 are already built, with numbers one developer tuned by hand. 38 are proposed and have no weight yet. This game asks the whole team about the 73 that are judgment calls.</p></section>
+      <section><h2>What you are teaching</h2><p>Sleep Fit turns a sleeper's answers into a bed. Behind it sits a table of 99 rules. 61 are already built, with numbers one developer tuned by hand. 38 are proposed and have no weight yet. This game asks the whole team about the 78 that are judgment calls.</p></section>
       <section><h2>The questions</h2>
         <p><b>Meet a sleeper.</b> Most questions show you one person. Everything about them is average except one thing, like sleeping on the side or waking with a sore shoulder. You say what that one thing should do to one part of the bed: softer, firmer, or the same. If you pick softer or firmer, you say by how much. You do not see the draft number until after you answer, so your gut is not steered.</p>
         <p><b>Should it steer the bed.</b> For preferences like sleeping hot or wanting natural materials. You say whether the answer should count, and how hard.</p>
         <p><b>Keep it or drop it.</b> For fixed rules with no number, like an allergy ruling out latex.</p>
-        <p><b>Not asked:</b> 26 technical rules under the hood, like load multipliers and tolerances. They are not gut calls, so they stay as drafted for the product team.</p></section>
+        <p><b>Not asked:</b> 21 technical rules under the hood, like load multipliers and penalties. Spine alignment is asked, in plain words. They are not gut calls, so they stay as drafted for the product team.</p></section>
       <section><h2>How answers move the table</h2>
         <p>Every softer or firmer answer is worth a number of feel steps. One step is the jump from Medium to Plush. The team weight for a rule is the middle answer of everyone who answered, turned back into the same unit the rule table uses. Using the middle answer means one odd answer cannot move the number.</p>
         <p>For proposed rules the team weight is the middle strength from 0 (ignore it) to 3 (it outranks the body answers), which is the scale the rule table asks for.</p>
@@ -350,7 +350,19 @@ RULES.forEach((r, i) => {
 });
 const BY_ID = Object.fromEntries(RULES.map(r => [r.rule_id, r]));
 /* the technical numbers (load multipliers, penalties, tolerances) are not gut calls, so the game does not ask them */
-const TECH = new Set(['POS-BACK-00', 'WGT-BMI-07', 'WGT-QCK-02', 'CHK-ALN-01']);
+const TECH = new Set(['POS-BACK-00', 'WGT-BMI-07', 'WGT-QCK-02']);
+/* alignment rules are engine numbers, so they are asked as a plain judgment: yes or no, then how much.
+   The team's strength (0 to 3) converts to the rule's own unit: zero + per * strength. Strength 2 is today's value. */
+const ALIGN_SIZES = [['A little', '', 0, 1], ['Clearly', '', 0, 2], ['A lot', '', 0, 3]];
+const straighter = who => `Because of that, should the bed hold ${who}\u2019s spine straighter than usual?`;
+const ALIGN = {
+  'SOR-NCK-01': { p: sore('a sore neck'), ask: straighter, sub: 'A straighter spine can mean giving up a little softness.', zero: .30, per: -.06 },
+  'SOR-BCK-05': { p: sore('a stiff lower back'), ask: straighter, sub: 'A straighter spine can mean giving up a little softness.', zero: .30, per: -.06 },
+  'SHP-CRV-04': { p: ['frame', 'sleeps on the back and has a very curvy waist and seat'], ask: who => `Should ${who}\u2019s hips be allowed to sink a little deeper before it counts as sagging?`, sub: 'A curvier seat needs more room to keep the spine straight.', zero: 0, per: .003 },
+  'CHK-ALN-02': { head: 'Every bed is tuned to keep the spine straight.', ask: () => 'Should it also stay close to the feel the sleeper\u2019s answers pointed to, even if another feel is slightly straighter?', sub: 'Yes keeps the bed near what the sleeper told us. No lets the straightest spine win.', zero: 0, per: .06 }
+};
+const SAY = { 'CHK-ALN-01': 'For every sleeper, the bed tests each shoulder and hip combination and keeps the one with the straightest spine.' };
+RULES.forEach(r => { if (ALIGN[r.rule_id]) { r.kind = 'pull'; r.al = ALIGN[r.rule_id]; r.p = r.al.p; } r.say = SAY[r.rule_id]; });
 RULES.forEach(r => { r.tech = r.kind === 'tune' || TECH.has(r.rule_id); });
 const PLAY = RULES.filter(r => !r.tech);
 const med = a => { const v = [...a].sort((x, y) => x - y), m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
@@ -398,7 +410,7 @@ function stat(r, exceptUid) {
   if (r.kind === 'tune') { s.net = (c.more - c.less) / n; s.team = scaled(r, 1 + 0.5 * s.net); }
   else if (r.kind === 'agree') s.keep = c.keep >= c.drop;
   else if (r.kind === 'feel' && r.fixed) s.keep = c[r.dir] >= n / 2;
-  else { const mid = med(vs.map(v => worth(r, v))); s.team = (r.kind === 'feel' && r.status === 'Built') ? mid * r.step * r.mult / r.per : mid; }
+  else { const mid = med(vs.map(v => worth(r, v))); s.team = r.al ? r.al.zero + r.al.per * mid : (r.kind === 'feel' && r.status === 'Built') ? mid * r.step * r.mult / r.per : mid; }
   const ranked = Object.values(c).sort((a, b) => b - a);
   s.conf = n < 3 ? 'thin' : (ranked[0] >= 3 && ranked[0] - (ranked[1] || 0) >= 2 && s.agree >= 0.6) ? 'valid' : 'split';
   return s;
@@ -409,12 +421,13 @@ function teamText(r, s) {
   if (!s.n) return '–';
   if (s.keep != null) return s.keep ? 'Keep' : 'Drop';
   if (r.kind === 'tune') { const d = Math.round(s.net * 50); return `${fmt(s.team)}${d ? ` (${d > 0 ? '+' : ''}${d}%)` : ' (no change)'}`; }
+  if (r.al) { const m = (s.team - r.al.zero) / r.al.per; return `${fmt(s.team)} (${m < 0.5 ? 'no' : m < 1.5 ? 'a little' : m < 2.5 ? 'clearly' : 'a lot'})`; }
   if (r.status === 'Proposed') return `${s.team.toFixed(1)} of 3, ${strengthWords(s.team)}`;
   const opp = r.dir === 'softer' ? 'firmer' : 'softer';
   return Math.abs(s.team) < 0.0005 ? '0 (no change)' : `${s.team < 0 ? opp : r.dir} by ${fmt(Math.abs(s.team))}`;
 }
 function draftText(r) {
-  if (r.kind === 'tune') return fmt(r.current_value);
+  if (r.kind === 'tune' || r.al) return fmt(r.current_value);
   if (r.status === 'Proposed') return r.kind === 'agree' ? 'Proposed rule' : 'No weight yet';
   if (r.kind === 'agree' || r.fixed) return r.kind === 'agree' ? 'Fixed rule' : r.effect;
   return `${r.dir} by ${fmt(r.current_value)}`;
@@ -657,6 +670,7 @@ function renderQ() {
     const preset = r.p, sized = lock ? mineV.s != null : (pend && pend !== 'same' && pend !== 'no' && !r.fixed);
     top = preset
       ? [h('h1', { class: 'big sm' }, `${r.who} ${preset[1]}.`), h('p', { class: 'kicker' }, 'Otherwise an average sleeper.')]
+      : r.al ? [h('p', { class: 'kicker' }, 'For every sleeper'), h('h1', { class: 'big sm' }, r.al.head)]
       : [h('p', { class: 'kicker' }, `We ask ${r.who}:`), h('h1', { class: 'big sm' }, r.question), h('p', { class: 'ansline' }, `${r.who} says: `, h('b', null, `\u201C${r.answer}\u201D`))];
     if (r.kind === 'feel') {
       ask = `Because of that, ${placeWords(r)} should be`;
@@ -665,12 +679,12 @@ function renderQ() {
       body = [h('div', { class: 'trio' }, opt('softer', 'Softer', '', d('softer'), picked === 'softer'), opt('same', 'No change', '', d('same'), picked === 'same'), opt('firmer', 'Firmer', '', d('firmer'), picked === 'firmer')),
         sized ? [h('h2', { class: 'ask solo' }, `How much ${picked}?`), sizes(FEEL_SIZES, 'quad')] : null];
     } else {
-      ask = r.effect.startsWith('Adds weight toward ') ? `Should that push ${r.who}\u2019s bed toward ${r.effect.slice(19)}?` : `Because of that, should we: ${lower1(r.effect)}?`; sub = r.plain_explanation;
+      ask = r.al ? r.al.ask(r.who) : r.effect.startsWith('Adds weight toward ') ? `Should that push ${r.who}\u2019s bed toward ${r.effect.slice(19)}?` : `Because of that, should we: ${lower1(r.effect)}?`; sub = r.al ? r.al.sub : r.plain_explanation;
       body = [h('div', { class: 'duo' }, opt('yes', 'Yes', '', choose('yes'), picked === 'yes'), opt('no', 'No', '', () => answer('no'), picked === 'no')),
-        sized ? [h('h2', { class: 'ask solo' }, 'How hard?'), sizes(PULL_SIZES, 'trio')] : null];
+        sized ? [h('h2', { class: 'ask solo' }, r.al ? 'How much?' : 'How hard?'), sizes(r.al ? ALIGN_SIZES : PULL_SIZES, 'trio')] : null];
     }
   } else {
-    const rule = generic ? `${r.question.replace(/^Applies to /, '').replace(/^./, c => c.toUpperCase())}: ${lower1(r.effect)}.` : `If someone answers \u201C${r.answer}\u201D to \u201C${r.question}\u201D: ${lower1(r.effect)}.`;
+    const rule = r.say || (generic ? `${r.question.replace(/^Applies to /, '').replace(/^./, c => c.toUpperCase())}: ${lower1(r.effect)}.` : `If someone answers \u201C${r.answer}\u201D to \u201C${r.question}\u201D: ${lower1(r.effect)}.`);
     top = [h('p', { class: 'kicker' }, built ? 'A rule in the bed today' : 'A proposed rule'), h('h1', { class: 'big sm' }, rule.replace(/\.\.$/, '.')), h('p', { class: 'reason' }, r.plain_explanation)];
     if (r.kind === 'tune') {
       const tol = r.unit.startsWith('allowed alignment');
