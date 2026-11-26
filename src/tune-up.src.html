@@ -138,6 +138,16 @@ textarea.field { flex-basis: 100%; min-height: 92px; font-size: 13px; font-famil
 .hero .tile { background: rgb(255 255 255 / .82); }
 .tools { padding-block: 18px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.mine { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.mine li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 14px; align-items: center; padding: 14px 18px; border-radius: 20px; corner-shape: squircle; background: var(--glass, rgb(255 255 255 / .7)); box-shadow: var(--lift); }
+.mine li > div:first-child { display: grid; gap: 2px; } .mine li b { font-weight: 600; font-size: 15.5px; line-height: 1.3; } .mine li span { font-size: 14px; color: var(--mute); }
+.mine li strong { font-family: var(--head); font-weight: 400; font-size: 18px; text-align: right; }
+.mine .acts { grid-column: 1 / -1; display: flex; gap: 18px; font-size: 14.5px; }
+.row.links { gap: 18px; } .btn.danger { color: var(--mulberry); border-color: var(--mulberry); }
+.scard { display: grid; gap: 10px; align-content: start; } .scard.done { opacity: .75; }
+.who { list-style: none; margin: 4px 0 0; padding: 0; display: grid; gap: 4px; font-size: 14.5px; } .who b { font-weight: 600; margin-right: 8px; }
+.snote { margin: 0; font-size: 14px; color: var(--mute); } .flab { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); align-self: center; }
+.btn.sm { padding: 8px 16px; font-size: 14.5px; }
 .name-msg { margin: 12px 0 0; font-size: 14.5px; font-weight: 600; color: var(--mulberry); }
 .back-names { display: grid; gap: 8px; margin-top: 16px; } .back-names > span { font-size: 13.5px; color: var(--mute); }
 .chips button { background: var(--paper); border: 0; border-radius: 999px; padding: 7px 14px; font-weight: 600; font-size: 14.5px; }
@@ -394,6 +404,8 @@ body.team .stack.k1 { left: 40vw; top: -20vh; } body.team .stack.k2 { left: -30v
       </div>
     </div>
     <div id="deep" hidden>
+    <div class="wrap"><h2 class="dash-h2">Still to settle</h2><p class="dash-sub" id="settle-sub"></p>
+      <div class="presets" id="settle"></div><button class="btn ghost" type="button" id="settle-more" style="margin-top:16px" hidden>Show all</button></div>
     <div class="wrap"><h2 class="dash-h2">The ten presets</h2><p class="dash-sub">The starting build for each body type, in each sleeping position. A part shows the draft until the team has answered it, then the team's pick.</p>
       <div class="presets" id="presets"></div><button class="btn ghost" type="button" id="presets-more" style="margin-top:16px">Show all ten</button></div>
     <h2 class="dash-h2 wrap">Every rule</h2>

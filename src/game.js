@@ -4,12 +4,11 @@ const PRESETS = __PRESETS__;
 const COMFORT = ['Plush', 'Medium', 'Firm'], SUPPORT = ['Medium', 'Firm', 'Extra Firm'];
 /* [id suffix, sheet column, zone, is support] */
 const PARTS = [['CS', 'comfort_shoulders', 'Shoulders', 0], ['CH', 'comfort_hips', 'Hips', 0], ['CL', 'comfort_legs', 'Legs', 0], ['SS', 'support_shoulders', 'Shoulders', 1], ['SH', 'support_hips', 'Hips', 1], ['SL', 'support_legs', 'Legs', 1]];
-/* every body type is asked in all three sleeping positions, so each position is fully covered and a combination sleeper can be blended.
-   The body type's own position (the one in the sheet) keeps the sheet's id and draft; the other two get the position in the id. */
-const POSITIONS = ['Side', 'Back', 'Stomach'];
-const presetId = (pre, k, pos) => `${pre.preset_id}-${!pos || pos === pre.sleep_position ? '' : pos.toUpperCase() + '-'}${PARTS[k][0]}`;
-PRESETS.forEach(pre => POSITIONS.forEach(pos => PARTS.forEach((pt, k) => { const own = pos === pre.sleep_position;
-  RULES.push({ rule_id: presetId(pre, k, pos), status: 'Preset', chapter: 'Body types', question: `${pre.body_type} (${pre.example_size})`, answer: `Sleeps on the ${pos.toLowerCase()}`, zone: pt[2], layer: pt[3] ? 'Support' : 'Comfort', effect: 'Set the firmness', current_value: own ? pre[pt[1]] : null, unit: 'feel', team_weight: null, team_notes: null, plain_explanation: 'The team sets the starting firmness for this body type and sleeping position.', source: own ? 'Body type presets sheet. Set in the team game.' : 'Same body type in a second sleeping position. Set in the team game.', review_flag: null, pre, pos, own, part: k, sup: !!pt[3], opts: pt[3] ? SUPPORT : COMFORT }); })));
+/* the sheet has thirty rows: ten body types, each in all three sleeping positions (usual_position marks the body type's own). Six parts each. */
+const presetId = (pre, k) => `${pre.preset_id}-${PARTS[k][0]}`;
+PRESETS.forEach(pre => PARTS.forEach((pt, k) => { const own = pre.usual_position === 'Yes';
+  RULES.push({ rule_id: presetId(pre, k), status: 'Preset', chapter: 'Body types', question: `${pre.body_type} (${pre.example_size})`, answer: `Sleeps on the ${pre.sleep_position.toLowerCase()}`, zone: pt[2], layer: pt[3] ? 'Support' : 'Comfort', effect: 'Set the firmness', current_value: pre[pt[1]], unit: 'feel', team_weight: null, team_notes: null, plain_explanation: 'The team sets the starting firmness for this body type and sleeping position.', source: 'Body type presets sheet. Set in the team game.', review_flag: null, pre, pos: pre.sleep_position, own, part: k, sup: !!pt[3], opts: pt[3] ? SUPPORT : COMFORT }); }));
+const BODY_TYPES = [...new Set(PRESETS.map(p => p.body_type))].map(bt => PRESETS.filter(p => p.body_type === bt));
 const feelName = (r, x) => r.opts[x];
 
 const COLS = ['rule_id','status','chapter','question','answer','zone','layer','effect','current_value','unit','team_weight','team_notes','plain_explanation','source','review_flag'];
@@ -54,10 +53,11 @@ const AQ = {
   'NEW-28': [w => `${w} is heavyset and wants a soft top.`, 'Should the bed get a second comfort layer, so it is soft on top without losing support?'],
   'NEW-32': [w => `${w} has no preference for what holds the bed up.`, 'Should pocketed coils be the default?'],
   'NEW-34': [w => `${w} wants natural and performance, both.`, 'Should the bed be pocketed coils, latex first, with memory foam on top?'],
+  'NEW-47': [w => `${w} sleeps mostly in one position and sometimes in a second one.`, 'Should the bed lean about 70% to the main position and 30% to the second?'],
   'NEW-43': [w => `${w} wakes up with a sore neck.`, 'Before changing the bed, should we check the pillow height first?'],
   'NEW-46': [w => `${w} wakes up with sore hips and pressure points.`, 'Should the bed get a second comfort layer, for more padding there?']
 };
-const AGREE_NEW = new Set(['NEW-43','NEW-46','NEW-01','NEW-07','NEW-12','NEW-24','NEW-25','NEW-27','NEW-28','NEW-29','NEW-30','NEW-31','NEW-32','NEW-34','NEW-35','NEW-36','NEW-37','NEW-38']);
+const AGREE_NEW = new Set(['NEW-43','NEW-46','NEW-47','NEW-01','NEW-07','NEW-12','NEW-24','NEW-25','NEW-27','NEW-28','NEW-29','NEW-30','NEW-31','NEW-32','NEW-34','NEW-35','NEW-36','NEW-37','NEW-38']);
 RULES.forEach((r, i) => {
   const num = typeof r.current_value === 'number' && r.current_value !== 0, built = r.status === 'Built';
   r.dir = /soft/i.test(r.effect) ? 'softer' : 'firmer';
@@ -76,7 +76,8 @@ const BY_ID = Object.fromEntries(RULES.map(r => [r.rule_id, r]));
 /* construction is not up for a vote: the game assumes the top model (three zones a side, two sides), so the standard build rules are not asked */
 const ASSUMED = new Set(['NEW-29', 'NEW-30', 'NEW-31', 'NEW-35', 'NEW-36', 'NEW-37', 'NEW-38']);
 /* NEW-42 (weight carried evenly, no change) is the baseline, so there is nothing to ask */
-const TECH = new Set(['POS-BACK-00', 'WGT-BMI-07', 'WGT-QCK-02', 'NEW-42', ...ASSUMED]);
+/* NEW-48 to NEW-53 (firm is firm, material differences, the guided builder labels) are for the builders to weight later, not for the game */
+const TECH = new Set(['POS-BACK-00', 'WGT-BMI-07', 'WGT-QCK-02', 'NEW-42', 'NEW-48', 'NEW-49', 'NEW-50', 'NEW-51', 'NEW-52', 'NEW-53', ...ASSUMED]);
 /* alignment rules are engine numbers, so they are asked as a plain judgment: yes or no, then how much.
    The team's strength (0 to 3) converts to the rule's own unit: zero + per * strength. Strength 2 is today's value. */
 const ALIGN_SIZES = [['A little', '', 0, 1], ['Clearly', '', 0, 2], ['A lot', '', 0, 3]];
@@ -119,17 +120,25 @@ function cleanVote(r, a) {
 const norm = n => String(n || '').trim().toLowerCase();
 const myKey = () => norm(S.name) || S.uid;
 /* coming back under a name that already has answers: pick them up, so nothing is asked twice and the credit carries on */
+/* a removed answer is remembered as S.mine._x = { rule_id: time } ('*' = everything). A removal beats any older answer under the same name, on any device. */
+const deadAt = (x, id) => (x && typeof x === 'object') ? Math.max(+x[id] || 0, +x['*'] || 0) : 0;
+function forget(id) { const x = S.mine._x && typeof S.mine._x === 'object' ? S.mine._x : {}; x[id] = Date.now(); if (id === '*') S.mine = S.mine._final ? { _final: S.mine._final } : {}; else delete S.mine[id]; S.mine._x = x; }
 function adopt() {
   const k = norm(S.name); if (!k) return;
+  const x = S.mine._x && typeof S.mine._x === 'object' ? S.mine._x : {};
+  for (const uid in S.team) { const p = S.team[uid]; if (uid === S.uid || norm(p.name) !== k) continue; const px = (p.a || {})._x; if (px && typeof px === 'object') for (const id in px) x[id] = Math.max(+x[id] || 0, +px[id] || 0); }
+  if (Object.keys(x).length) S.mine._x = x;
+  for (const id in S.mine) if (id[0] !== '_' && ((S.mine[id] || {}).t || 0) <= deadAt(x, id)) delete S.mine[id];
   for (const uid in S.team) { const p = S.team[uid]; if (uid === S.uid || norm(p.name) !== k) continue;
-    for (const id in (p.a || {})) { const a = p.a[id], m = S.mine[id]; if (a && typeof a === 'object' && (!m || (a.t || 0) > (m.t || 0))) S.mine[id] = a; } }
+    for (const id in (p.a || {})) { if (id[0] === '_') continue; const a = p.a[id], m = S.mine[id]; if (a && typeof a === 'object' && (a.t || 0) > deadAt(x, id) && (!m || (a.t || 0) > (m.t || 0))) S.mine[id] = a; } }
 }
 function votesFor(r) {
   const out = [];
-  const seen = {};
+  const seen = {}, dead = {};
+  for (const uid in S.team) { const p = S.team[uid], d = deadAt((p.a || {})._x, r.rule_id); if (d) { const key = norm(p.name) || uid; dead[key] = Math.max(dead[key] || 0, d); } }
   for (const uid in S.team) { const p = S.team[uid]; const a = cleanVote(r, (p.a || {})[r.rule_id]); if (!a) continue;
     const v = { uid, name: p.name, c: a.c, s: a.s, k: Number.isInteger(a.k) && a.k > 0 ? Math.min(3, a.k) : 0, t: typeof a.t === 'number' ? a.t : 0, n: typeof a.n === 'string' ? a.n.slice(0, 300) : '' };
-    const key = norm(p.name) || uid, old = seen[key]; v.key = key;
+    const key = norm(p.name) || uid, old = seen[key]; v.key = key; if (v.t <= (dead[key] || 0)) continue;
     if (!old) { seen[key] = v; out.push(v); } else if (v.t > old.t) { out[out.indexOf(old)] = v; seen[key] = v; } }
   return out;
 }
@@ -139,8 +148,25 @@ function worth(r, v) {
   if (r.status === 'Proposed') return v.c === r.dir ? FEEL_SIZES[v.s][3] : 0;
   return v.c === 'same' ? 0 : (v.c === r.dir ? 1 : -1) * FEEL_SIZES[v.s][2];
 }
+/* a final call settles a question the team could not: stored as a._final = { rule_id: { c, s, t } } on the row of whoever made it. The latest one wins; c = null takes it back. */
+function finalFor(r) {
+  let best = null;
+  for (const uid in S.team) { const p = S.team[uid], f = ((p.a || {})._final || {})[r.rule_id]; if (f && typeof f === 'object' && (!best || (f.t || 0) > (best.t || 0))) best = { c: f.c, s: f.s, t: f.t || 0, by: p.name || 'Someone', uid }; }
+  return best && best.c && cleanVote(r, best) ? best : null;
+}
+function setFinal(r, c) {
+  const vs = votesFor(r).filter(v => v.c === c && v.s != null).map(v => v.s), rec = c ? { c, t: Date.now() } : { c: null, t: Date.now() };
+  if (c && ((r.kind === 'feel' && !r.fixed && c !== 'same') || (r.kind === 'pull' && c === 'yes'))) rec.s = vs.length ? Math.round(med(vs)) : r.kind === 'pull' ? 1 : 2;
+  const f = S.mine._final && typeof S.mine._final === 'object' ? S.mine._final : {}; f[r.rule_id] = rec; S.mine._final = f; syncMe(); save(); results();
+}
 function stat(r, exceptUid) {
-  const mk = exceptUid ? myKey() : null, vs = votesFor(r).filter(v => v.uid !== exceptUid && v.key !== mk), n = vs.length;
+  const s = stat0(r, exceptUid), f = finalFor(r);
+  s.raw = s.conf;
+  if (f) { const o = stat0(r, null, [Object.assign({ uid: 'final', key: 'final', k: 0, n: '' }, f)]); s.team = o.team; s.keep = o.keep; s.top = o.top; s.net = o.net; s.conf = 'valid'; s.final = f; }
+  return s;
+}
+function stat0(r, exceptUid, only) {
+  const mk = exceptUid ? myKey() : null, vs = only || votesFor(r).filter(v => v.uid !== exceptUid && v.key !== mk), n = vs.length;
   const s = { n, vs, team: null, agree: 0, conf: 'none', c: {}, top: null, net: 0, keep: null };
   if (!n) return s;
   const c = { tune: { less: 0, right: 0, more: 0 }, agree: { keep: 0, drop: 0 }, pull: { yes: 0, no: 0 }, feel: { softer: 0, same: 0, firmer: 0 }, pick: { f0: 0, f1: 0, f2: 0 } }[r.kind];
@@ -461,6 +487,7 @@ function intro() {
         h('p', { class: 'lead' }, back ? `${done} of ${PLAY.length} answered. Pick up where the team needs you.` : 'You meet a sleeper. You say softer, firmer or no change. 20 questions a round.'),
         h('div', { class: 'row' }, inp, h('button', { class: 'btn', type: 'button', onclick: () => go() }, back ? 'Keep going' : 'Start')),
         h('p', { class: 'name-msg', id: 'name-msg', role: 'alert', hidden: true }),
+        back ? h('button', { class: 'link q', type: 'button', onclick: () => myAnswers() }, 'Review or change my answers') : null,
         h('div', { class: 'back-names', id: 'back-names', hidden: true })),
       h('div', { class: 'teaser', 'aria-hidden': 'true' },
         h('div', { class: 'tz back' }, h('b', null, 'Luis wakes up with a sore neck.'), h('div', { class: 't3' }, chip('Yes'), chip('No'))),
@@ -556,15 +583,16 @@ function renderQ() {
 function revealBox(r) {
   const mineV = S.mine[r.rule_id], others = stat(r, S.uid), all = stat(r);
   const same = others.vs.filter(v => v.c === mineV.c).length;
-  const head = S.cur.redo ? (S.cur.redo === 'same' ? (mineV.k ? 'Consistent with last time. +5' : 'Consistent with last time.') : 'You changed your mind. Your new answer counts.') : S.cur.justValid ? `Settled. You locked it in. +${S.cur.pts}` : !others.n ? 'First answer. +15' : same === others.n ? (others.n === 1 ? 'Your teammate said the same.' : `All ${others.n} teammates said the same.`) : same === 0 ? `You stand alone. None of ${others.n} agreed.` : `${same} of ${others.n} teammates said the same.`;
+  const head = S.cur.redo === 'fixed' ? 'Your answer is updated.' : S.cur.redo ? (S.cur.redo === 'same' ? (mineV.k ? 'Consistent with last time. +5' : 'Consistent with last time.') : 'You changed your mind. Your new answer counts.') : S.cur.justValid ? `Settled. You locked it in. +${S.cur.pts}` : !others.n ? 'First answer. +15' : same === others.n ? (others.n === 1 ? 'Your teammate said the same.' : `All ${others.n} teammates said the same.`) : same === 0 ? `You stand alone. None of ${others.n} agreed.` : `${same} of ${others.n} teammates said the same.`;
   const hasDraft = r.kind === 'feel' && r.status === 'Built' && !r.fixed;
   const now = all.keep != null ? `Team: ${breakdown(r, all)}` : `Team: ${teamText(r, all)}` + (hasDraft ? ` · draft: ${fmt(r.current_value)}` : '');
   const status = all.conf === 'valid' ? 'The team agrees. This one is settled.' : all.conf === 'split' ? 'The team is divided on this one, so it will keep coming up.' : 'More teammates need to weigh in before it is settled.';
   const note = h('input', { class: 'field', id: 'note-' + r.rule_id, type: 'text', maxlength: '200', placeholder: 'Your note for the team', 'aria-label': 'Note for the team', value: mineV.n || '', hidden: !mineV.n });
   const add = h('button', { class: 'link q', type: 'button', hidden: !!mineV.n, onclick: () => { note.hidden = false; add.hidden = true; note.focus(); } }, 'Add a note (+2)');
-  const go = () => { const t = note.value.trim(); if (t !== (mineV.n || '')) { mineV.n = t; save(); } S.session % ROUND === 0 ? roundEnd() : next(); };
+  const go = () => { const t = note.value.trim(); if (t !== (mineV.n || '')) { mineV.n = t; save(); } S.cur.back ? myAnswers() : (S.session % ROUND === 0 && S.session > 0) ? roundEnd() : next(); };
+  const redo = h('button', { class: 'link q', type: 'button', onclick: () => { S.cur.fix = true; S.cur.pend = null; S.phase = 'q'; renderQ(); } }, 'Change my answer');
   note.addEventListener('keydown', e => { if (e.key === 'Enter') { e.stopPropagation(); go(); } });
-  return h('div', { class: 'reveal', role: 'status' }, h('h3', null, head), h('p', null, status), h('div', { class: 'row' }, note, h('button', { class: 'btn', type: 'button', id: 'next-btn', onclick: go }, 'Next')), add);
+  return h('div', { class: 'reveal', role: 'status' }, h('h3', null, head), h('p', null, status), h('div', { class: 'row' }, note, h('button', { class: 'btn', type: 'button', id: 'next-btn', onclick: go }, S.cur.back ? 'Back to my answers' : 'Next')), h('div', { class: 'row links' }, add, redo));
 }
 function answer(c, s, v) {
   if (S.phase !== 'q') return;
@@ -574,17 +602,49 @@ function answer(c, s, v) {
   if (!cleanVote(r, rec)) return;
   if (S.cur.again) S.revisited.add(r.rule_id);
   if (S.cur.lap) S.relap.add(r.rule_id);
-  const was = S.mine[r.rule_id]; S.cur.redo = was ? (was.c === c && (was.s == null ? null : was.s) === (s == null ? null : s) && String(was.v || '') === String(v || '') ? 'same' : 'changed') : null;
+  const was = S.mine[r.rule_id], fix = !!S.cur.fix; S.cur.redo = fix && was ? 'fixed' : was ? (was.c === c && (was.s == null ? null : was.s) === (s == null ? null : s) && String(was.v || '') === String(v || '') ? 'same' : 'changed') : null;
   if (was && was.n) rec.n = was.n;
   { const seen = ls.get('tb-seen') || {}; seen[r.rule_id] = (seen[r.rule_id] || 0) + 1; ls.set('tb-seen', seen); }
-  rec.k = S.cur.redo === 'same' ? Math.min(3, (was.k || 0) + 1) : 0;
+  rec.k = fix && was ? (was.c === c ? was.k || 0 : 0) : S.cur.redo === 'same' ? Math.min(3, (was.k || 0) + 1) : 0;
   const before = stat(r, S.uid);
-  S.mine[r.rule_id] = rec; S.session++; S.phase = 'reveal';
+  S.mine[r.rule_id] = rec; if (!fix) S.session++; S.phase = 'reveal';
   const after = stat(r), pts = before.n === 0 ? 15 : before.n < 3 ? 12 : 10;
   S.cur.pts = pts; S.cur.justValid = !was && after.conf === 'valid' && before.n < 3;
   if (S.cur.justValid) { sfx('valid'); buzz([12, 50, 22]); } else if (before.n === 0) { sfx('first'); buzz(14); } else { sfx('pick'); buzz(12); }
   if (!was) pop('+' + pts);
   save(); shuffle(); renderQ(); pulse();
+}
+function mineLabel(r, m) {
+  const sz = (list) => m.s != null && list[m.s] ? ', ' + list[m.s][0].toLowerCase() : '';
+  if (r.kind === 'pick') return r.opts[+m.c[1]];
+  if (r.kind === 'feel') return ({ softer: 'Softer', same: 'No change', firmer: 'Firmer' })[m.c] + (m.c === 'same' ? '' : sz(FEEL_SIZES));
+  if (r.kind === 'pull') return m.c === 'yes' ? 'Yes' + sz(r.al ? ALIGN_SIZES : PULL_SIZES) : 'No';
+  return m.c === 'keep' ? 'Yes' : 'No';
+}
+function mineTitle(r) {
+  if (r.kind === 'pick') return [`${r.pre.body_type}, on the ${r.pos.toLowerCase()}`, `${r.sup ? 'Support' : 'Top layer'} under the ${r.zone.toLowerCase()}`];
+  const aq = AQ[r.rule_id]; if (aq) return [aq[0]('A sleeper'), aq[1]];
+  if (r.al && r.al.head) return [r.al.head, ''];
+  if (r.p) return [`A sleeper who ${r.p[1]}`, r.kind === 'feel' ? `${r.layer === 'Support' ? 'Support' : r.layer.startsWith('Comfort and s') ? 'The bed' : 'Top layer'}${whole(r) ? ', whole side' : ' under the ' + r.zone.toLowerCase()}` : 'Should it count?'];
+  return [r.question, r.answer];
+}
+function myAnswers() {
+  S.phase = 'mine'; $('v-play').classList.remove('is-intro');
+  const list = PLAY.filter(r => cleanVote(r, S.mine[r.rule_id])).sort((a, b) => (S.mine[b.rule_id].t || 0) - (S.mine[a.rule_id].t || 0)), n = S.mineN || 12;
+  const change = r => { const seen = ls.get('tb-seen') || {}; S.cur = { r, tag: 'Your answer', pend: null, va: seen[r.rule_id] || 0, fix: true, back: true }; S.phase = 'q'; renderQ(); window.scrollTo({ top: 0 }); };
+  const remove = r => { forget(r.rule_id); sfx('skip'); save(); myAnswers(); };
+  let armed = 0;
+  const wipe = h('button', { class: 'btn ghost danger', type: 'button', onclick: () => {
+    if (Date.now() - armed > 5000) { armed = Date.now(); wipe.textContent = `Tap again to delete all ${list.length}`; return; }
+    forget('*'); S.session = 0; S.skipped.clear(); S.revisited.clear(); S.relap.clear(); ls.set('tb-seen', {}); save(); sfx('skip'); intro(); } }, 'Delete all my answers');
+  show(h('div', { class: 'qcard' }, h('p', { class: 'eyebrow' }, S.name || 'You'), h('h1', { class: 'big sm' }, 'My answers'),
+      h('p', { class: 'lead' }, list.length ? `${list.length} so far. Change one if you have thought it over, or remove it and it will come back as a new question.` : 'Nothing here yet. Play a round first.')),
+    list.length ? h('ul', { class: 'mine' }, list.slice(0, n).map(r => { const [a, b] = mineTitle(r);
+      return h('li', null, h('div', null, h('b', null, a), b ? h('span', null, b) : null), h('strong', null, mineLabel(r, S.mine[r.rule_id])),
+        h('div', { class: 'acts' }, h('button', { class: 'link', type: 'button', onclick: () => change(r) }, 'Change'), h('button', { class: 'link q', type: 'button', onclick: () => remove(r) }, 'Remove'))); })) : null,
+    list.length > n ? h('button', { class: 'btn ghost', type: 'button', onclick: () => { S.mineN = n + 24; myAnswers(); } }, `Show more (${list.length - n} left)`) : null,
+    h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: () => { sfx('tap'); next(); } }, 'Back to the game'), list.length ? wipe : null));
+  pulse();
 }
 function skip() { sfx('skip'); const id = S.cur.r.rule_id; S.skipped.add(id); if (S.cur.again) S.revisited.add(id); if (S.cur.lap) S.relap.add(id); next(); }
 function myStats() {
@@ -608,7 +668,8 @@ function roundEnd() {
     h('div', { class: 'qcard' }, score, h('h1', { class: 'h2' }, place), h('ol', { class: 'board' }, boardRows(5))),
     h('p', { class: 'kicker' }, (m.lean ? `Your style: ${m.lean[0].toLowerCase()}. ` : '') + (m.seen ? `With the team ${pc(m.match / m.seen)}% of the time. ` : '') + (left ? `${left} to go.` : 'Only split ones left.')),
     sendBox(),
-    h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', id: 'next-btn', onclick: () => { sfx('tap'); next(); } }, 'Keep going'), h('button', { class: 'btn ghost', type: 'button', onclick: () => go('results') }, 'See team results')));
+    h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', id: 'next-btn', onclick: () => { sfx('tap'); next(); } }, 'Keep going'), h('button', { class: 'btn ghost', type: 'button', onclick: () => go('results') }, 'See team results')),
+    h('button', { class: 'link q', type: 'button', onclick: () => myAnswers() }, 'Review or change my answers'));
   countUp(score, me.pts); if (!celebrate()) sfx('round'); buzz([20, 60, 20, 60, 40]);
   for (let i = 0; i < 4; i++) setTimeout(shuffle, i * 180);
   pulse(); window.scrollTo({ top: 0 });
@@ -645,11 +706,24 @@ function results() {
   const chaps = []; stats.forEach(([r, s]) => { if (r.tech) return; let c = chaps.find(x => x.name === r.chapter); if (!c) chaps.push(c = { name: r.chapter, n: 0, ans: 0, val: 0 }); c.n++; if (s.n) c.ans++; if (s.conf === 'valid') c.val++; });
   $('chap').replaceChildren(...chaps.map(c => h('div', { class: 'chrow' }, h('span', null, c.name), h('div', { class: 'chbar', role: 'img', 'aria-label': `${c.val} validated, ${c.ans} answered of ${c.n}` }, h('i', { class: 'ans', style: `width:${pc(c.ans / c.n)}%` }), h('i', { class: 'val', style: `width:${pc(c.val / c.n)}%` })), h('em', null, `${c.val}/${c.n}`))));
   $('sum').replaceChildren(...tiles([[String(sc.length), sc.length === 1 ? 'player' : 'players'], [String(p.total), 'answers']]).children);
-  const pcards = PRESETS.map(pre => h('div', { class: 'dcard pcard' }, h('b', { class: 'pname' }, pre.body_type), h('span', { class: 'psize' }, `${pre.example_size} · usually sleeps on the ${pre.sleep_position.toLowerCase()}`),
-    POSITIONS.map(pos => [h('b', { class: 'ppos' }, pos + ' sleeper'), [['Top layer', 0], ['Support', 3]].map(([label, from]) => { const ss = [0, 1, 2].map(j => [BY_ID[presetId(pre, from + j, pos)], stat(BY_ID[presetId(pre, from + j, pos)])]), ok = ss.filter(x => x[1].conf === 'valid').length;
+  /* still to settle: questions where the answers contradict each other, with who said what, and a final call */
+  const optsFor = r => r.kind === 'pick' ? r.opts.map((o, x) => ['f' + x, o]) : r.kind === 'feel' ? [['softer', 'Softer'], ['same', 'No change'], ['firmer', 'Firmer']] : r.kind === 'pull' ? [['yes', 'Yes'], ['no', 'No']] : [['keep', 'Yes'], ['drop', 'No']];
+  const open = stats.filter(([r, s]) => !r.tech && (s.raw === 'split' || s.final)).sort((a, b) => (a[1].final ? 1 : 0) - (b[1].final ? 1 : 0) || b[1].n - a[1].n);
+  const todo = open.filter(x => !x[1].final).length;
+  $('settle-sub').textContent = !open.length ? 'Nothing is contested yet. A question shows up here once three or more people have answered and no answer clearly wins.' : `${todo} ${todo === 1 ? 'question has' : 'questions have'} contradicting answers. More answers may settle them. If not, make the final call here. A final call counts as the team's answer and can be taken back.`;
+  $('settle').replaceChildren(...open.slice(0, S.showS || 6).map(([r, s]) => { const [a, b] = mineTitle(r);
+    return h('div', { class: 'dcard scard' + (s.final ? ' done' : '') }, h('b', { class: 'pname' }, a), b ? h('span', { class: 'psize' }, b) : null,
+      h('ul', { class: 'who' }, optsFor(r).map(([c, label]) => { const vs = s.vs.filter(v => v.c === c); return vs.length ? h('li', null, h('b', null, `${label} (${vs.length})`), vs.map(v => v.name || 'Someone').join(', ')) : null; })),
+      s.vs.filter(v => v.n).map(v => h('p', { class: 'snote' }, `${v.name || 'Someone'}: “${v.n}”`)),
+      s.final ? h('div', { class: 'row' }, h('span', { class: 'pill strong' }, `Final call: ${optsFor(r).find(o => o[0] === s.final.c)[1]}, by ${s.final.by}`), h('button', { class: 'link q', type: 'button', onclick: () => setFinal(r, null) }, 'Take it back'))
+        : h('div', { class: 'row' }, h('span', { class: 'flab' }, 'Final call'), optsFor(r).map(([c, label]) => h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { if (!S.name) { $('settle-sub').textContent = 'Enter your name on the Play page first, so the final call carries your name.'; return; } setFinal(r, c); } }, label)))); }));
+  $('settle-more').hidden = open.length <= (S.showS || 6);
+  const pcards = BODY_TYPES.map(rows => { const usual = rows.find(p => p.usual_position === 'Yes') || rows[0];
+    return h('div', { class: 'dcard pcard' }, h('b', { class: 'pname' }, usual.body_type), h('span', { class: 'psize' }, `${usual.example_size} · usually sleeps on the ${usual.sleep_position.toLowerCase()}`),
+    rows.map(pre => [h('b', { class: 'ppos' }, pre.sleep_position + ' sleeper'), [['Top layer', 0], ['Support', 3]].map(([label, from]) => { const ss = [0, 1, 2].map(j => [BY_ID[presetId(pre, from + j)], stat(BY_ID[presetId(pre, from + j)])]), ok = ss.filter(x => x[1].conf === 'valid').length;
       return h('div', { class: 'pline' }, h('em', null, label),
         h('div', { class: 'pchips' }, ss.map(([r, s]) => h('span', { class: s.n ? 'f' + (s.team + (r.sup ? 1 : 0)) : 'fx' }, h('i', null, r.zone), s.n ? feelName(r, s.team) : r.current_value || '–'))),
-        h('span', { class: 'pill ' + (ok === 3 ? 'strong' : '') }, ok === 3 ? 'Confirmed' : ss.some(x => x[1].n) ? `${ok} of 3` : pos === pre.sleep_position ? 'Draft' : 'Open')); })])));
+        h('span', { class: 'pill ' + (ok === 3 ? 'strong' : '') }, ok === 3 ? 'Confirmed' : ss.some(x => x[1].n) ? `${ok} of 3` : 'Draft')); })])); });
   $('presets').replaceChildren(...(S.showP ? pcards : pcards.slice(0, 4)));
   $('presets-more').hidden = !!S.showP;
   $('chips').replaceChildren(...Object.keys(FILTERS).map(f => h('button', { type: 'button', 'aria-pressed': S.filter === f ? 'true' : 'false', onclick: () => { S.filter = f; S.showN = 5; results(); } }, f)));
@@ -677,7 +751,8 @@ function exportRows() {
       const flipped = r.kind === 'feel' && r.status === 'Built' && !r.fixed && s.team < 0;
       row[10] = s.team == null ? '' : r.kind === 'pick' ? feelName(r, s.team) : r.kind === 'tune' ? (s.net ? parseFloat(s.team.toFixed(4)) : '') : parseFloat(s.team.toFixed(r.status === 'Proposed' ? 1 : 3));
       const notes = s.vs.filter(v => v.n).map(v => `${v.name || 'Someone'}: ${v.n}`).join(' | ');
-      const verdict = r.kind === 'pick' ? feelName(r, s.team) + '. ' : s.keep != null ? (s.keep ? 'Keep. ' : 'Drop. ') : r.kind === 'tune' && !s.net ? 'Keep current value. ' : flipped ? 'Team says the OPPOSITE direction (negative weight). ' : '';
+      const fin = s.final ? `FINAL CALL by ${s.final.by}. ` : '';
+      const verdict = fin + (r.kind === 'pick' ? feelName(r, s.team) + '. ' : s.keep != null ? (s.keep ? 'Keep. ' : 'Drop. ') : r.kind === 'tune' && !s.net ? 'Keep current value. ' : flipped ? 'Team says the OPPOSITE direction (negative weight). ' : '');
       row[11] = `${verdict}Team game: ${CONF[s.conf].toLowerCase()}, ${s.n} answers (${breakdown(r, s)}), agreement ${pc(s.agree)}%.${notes ? ' Notes: ' + notes : ''}`;
     }
     return row;
@@ -689,12 +764,11 @@ function voteRows() {
   return [head, ...RULES.map(r => { const s = stat(r); return [r.rule_id, r.status, type[r.kind], s.n, breakdown(r, s), s.n ? pc(s.agree) : '', CONF[s.conf], r.current_value == null ? '' : r.current_value, s.team == null ? (s.keep == null ? '' : s.keep ? 'keep' : 'drop') : r.kind === 'pick' ? feelName(r, s.team) : parseFloat(Number(s.team).toFixed(4)), r.status === 'Proposed' ? 'strength 0 to 3' : r.unit]; })];
 }
 function presetRows() {
-  const cols = ['preset_id', 'body_type', 'sleep_position', 'example_size', ...PARTS.map(x => x[1]), 'pillow'];
+  const cols = ['preset_id', 'body_type', 'sleep_position', 'usual_position', 'example_size', ...PARTS.map(x => x[1]), 'pillow'];
   const out = [[...cols, ...PARTS.map(x => 'team_' + x[1]), 'team_notes']];
-  PRESETS.forEach(pre => POSITIONS.forEach(pos => { const own = pos === pre.sleep_position, ss = PARTS.map((x, k) => stat(BY_ID[presetId(pre, k, pos)]));
-    out.push([...cols.map(c => c === 'sleep_position' ? pos : c === 'preset_id' ? pre.preset_id + (own ? '' : '-' + pos.toUpperCase()) : !own && (c === 'pillow' || c.startsWith('comfort_') || c.startsWith('support_')) ? '' : pre[c] == null ? '' : pre[c]),
-      ...ss.map((s, k) => s.n ? feelName(BY_ID[presetId(pre, k, pos)], s.team) : ''),
-      `${own ? 'Usual position. ' : 'Second position. '}Team game: ${ss.reduce((t, s) => t + s.n, 0)} answers, ${ss.filter(s => s.conf === 'valid').length} of 6 parts confirmed.`]); }));
+  PRESETS.forEach(pre => { const ss = PARTS.map((x, k) => stat(BY_ID[presetId(pre, k)]));
+    out.push([...cols.map(c => pre[c] == null ? '' : pre[c]), ...ss.map((s, k) => s.n ? feelName(BY_ID[presetId(pre, k)], s.team) : ''),
+      `Team game: ${ss.reduce((t, s) => t + s.n, 0)} answers, ${ss.filter(s => s.conf === 'valid').length} of 6 parts confirmed.`]); });
   return out;
 }
 const csvSafe = v => { let t = String(v); if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
@@ -733,6 +807,7 @@ $('import').onclick = async () => {
 };
 const rs = on => { $('reset').hidden = on; $('reset2').hidden = !on; $('reset3').hidden = !on; };
 $('presets-more').onclick = () => { S.showP = true; results(); };
+$('settle-more').onclick = () => { S.showS = 999; results(); };
 $('more-btn').onclick = () => { S.showN = (S.showN || 5) + 10; results(); }; $('more-all').onclick = () => { S.showN = 999; results(); };
 $('reset').onclick = () => rs(true); $('reset3').onclick = () => rs(false);
 $('reset2').onclick = async () => { rs(false); for (const id of Object.keys(S.team)) { try { await S.db.doc('votes/' + id).delete(); } catch (e) {} } S.mine = {}; S.team = {}; S.session = 0; S.skipped.clear(); S.revisited.clear(); results(); intro(); };
