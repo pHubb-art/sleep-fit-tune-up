@@ -66,7 +66,7 @@ button:focus-visible, input:focus-visible, select:focus-visible { outline: 3px s
 @keyframes bump { 40% { transform: scale(1.12); } }
 .scoreline { font-family: var(--head); font-weight: 400; font-size: clamp(64px, 17vw, 132px); line-height: .9; letter-spacing: -.03em; font-variant-numeric: tabular-nums; }
 .scoreline small { font-family: var(--sans); font-weight: 300; font-size: .26em; letter-spacing: 0; margin-left: .3em; }
-.panel > * { animation: rise .35s var(--ease) both; }
+.panel > * { animation: rise .35s var(--ease) both; } .panel.still > *:not(.reveal) { animation: none; }
 @keyframes rise { from { opacity: .0; translate: 0 8px; } }
 .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .quad { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -276,6 +276,8 @@ h2.ask.solo { justify-self: start; background: var(--glass); box-shadow: var(--g
 :root { --glass: linear-gradient(155deg, rgb(255 255 255 / .9) 0%, rgb(255 255 255 / .56) 42%, rgb(255 255 255 / .7) 100%);
   --glow: inset 0 1.5px 0 rgb(255 255 255 / 1), inset 1.5px 0 0 rgb(255 255 255 / .55), inset 0 -22px 30px -22px rgb(120 40 80 / .22), inset 0 30px 40px -34px rgb(255 255 255 / .9), 0 3px 0 -1px rgb(255 255 255 / .55), 0 30px 44px -26px rgb(80 30 50 / .55), 0 8px 14px -10px rgb(80 30 50 / .22); }
 .qcard, .opt, .reveal, .tile, .board, .doc section, .hud, .side, .dcard { -webkit-backdrop-filter: blur(22px) saturate(1.6); backdrop-filter: blur(22px) saturate(1.6); }
+/* the small buttons inside a zone sit on the zone's own glass: no second blur, which keeps phones smooth */
+.zone .trio.tight .opt { -webkit-backdrop-filter: none; backdrop-filter: none; }
 .card { background-image: linear-gradient(150deg, rgb(255 255 255 / .55), rgb(255 255 255 / 0) 34%, rgb(255 255 255 / 0) 66%, rgb(80 30 50 / .1));
   box-shadow: inset 16px 18px 26px -16px rgb(255 255 255 / .95), inset -18px -20px 30px -18px rgb(80 30 50 / .3), inset 0 0 0 1px rgb(255 255 255 / .12), 0 34px 44px -26px rgb(80 30 50 / .45); }
 .stage, .stack { transition: background-color 1.2s ease, left 1.2s var(--ease), top 1.2s var(--ease); }
@@ -664,7 +666,7 @@ function teamText(r, s) {
   if (r.kind === 'pair') return pairName(s.team[0], s.team[1]);
   if (s.keep != null) return s.keep ? 'Keep' : 'Drop';
   if (r.kind === 'tune') { const d = Math.round(s.net * 50); return `${fmt(s.team)}${d ? ` (${d > 0 ? '+' : ''}${d}%)` : ' (no change)'}`; }
-  if (r.al) { const m = (s.team - r.al.zero) / r.al.per; return `${fmt(s.team)} (${m < 0.5 ? 'no' : m < 1.5 ? 'a little' : m < 2.5 ? 'clearly' : 'a lot'})`; }
+  if (r.al) { const m = (s.team - r.al.zero) / r.al.per; return `${fmt(s.team)} (${m < 0.5 ? 'no' : m < 1.5 ? 'a little' : m < 2.5 ? 'a fair amount' : 'a lot'})`; }
   if (r.status === 'Proposed') return `${s.team.toFixed(1)} of 3, ${strengthWords(s.team)}`;
   const opp = r.dir === 'softer' ? 'firmer' : 'softer';
   return Math.abs(s.team) < 0.0005 ? '0 (no change)' : `${s.team < 0 ? opp : r.dir} by ${fmt(Math.abs(s.team))}`;
@@ -723,14 +725,16 @@ const CFG = (window.TB_CONFIG && /^https:\/\//.test(window.TB_CONFIG.url || '') 
 function remoteDb(cfg, secret) {
   const base = cfg.url.replace(/\/+$/, '') + '/rest/v1', hd = { apikey: cfg.key, Authorization: 'Bearer ' + cfg.key, 'Content-Type': 'application/json' };
   const fail = async res => { if (!res.ok) throw { code: res.status >= 500 || res.status === 429 ? 'unavailable' : 'invalid_argument', message: await res.text().catch(() => '') }; return res; };
-  let listener = null, onErr = null, timer = 0, failed = 0;
+  let listener = null, onErr = null, timer = 0, failed = 0, busy = false;
   async function poll() {
+    if (busy) return; busy = true;
     clearTimeout(timer);
     try {
       const rows = await (await fail(await fetch(base + '/votes?select=id,name,a,u', { headers: hd, cache: 'no-store' }))).json();
       failed = 0;
       if (listener) listener({ docs: rows.map(r => ({ id: r.id, data: () => ({ name: r.name, a: r.a, u: r.u }) })), metadata: { fromCache: false } });
     } catch (e) { if (++failed === 3 && onErr && !S.first) onErr(e); }
+    busy = false; clearTimeout(timer);
     timer = setTimeout(poll, document.hidden ? 30000 : 8000);
   }
   document.addEventListener('visibilitychange', () => { if (!document.hidden && listener) poll(); });
@@ -857,14 +861,25 @@ function pulse() {
 }
 
 /* ---------- sound and touch ---------- */
-let AC = null, muted = ls.get('tb-mute') === true;
+let AC = null, muted = ls.get('tb-mute') === true, acStuck = 0;
+/* Phones pause the audio engine (screen lock, a call, switching apps) and sometimes never give it back.
+   Every tap asks for it again, and after a few taps with no luck a fresh engine replaces the broken one. */
+function audio() {
+  const make = () => { AC = new (window.AudioContext || window.webkitAudioContext)(); MG = FG = null; acStuck = 0; if (musT) musWire(); };
+  if (!AC || AC.state === 'closed') make();
+  if (AC.state !== 'running') {
+    if (++acStuck > 5) { try { AC.close(); } catch (e) {} make(); }
+    const p = AC.resume(); if (p && p.catch) p.catch(() => {});
+  } else acStuck = 0;
+  return AC;
+}
+const tidy = (o, ...ns) => { o.onended = () => { try { o.disconnect(); ns.forEach(n => n.disconnect()); } catch (e) {} }; };
 function sfx(name) {
   if (muted) return;
   try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
-    if (AC.state === 'suspended') AC.resume();
+    audio();
     const t = AC.currentTime + 0.01;
-    const note = (f, at, len, vol) => { [[f, vol], [f * 2, vol * .22]].forEach(([fr, v]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = fr; g.gain.setValueAtTime(0.0001, t + at); g.gain.exponentialRampToValueAtTime(v, t + at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + at + len); o.connect(g).connect(AC.destination); o.start(t + at); o.stop(t + at + len + 0.05); }); };
+    const note = (f, at, len, vol) => { [[f, vol], [f * 2, vol * .22]].forEach(([fr, v]) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'sine'; o.frequency.value = fr; g.gain.setValueAtTime(0.0001, t + at); g.gain.exponentialRampToValueAtTime(v, t + at + 0.012); g.gain.exponentialRampToValueAtTime(0.0001, t + at + len); o.connect(g).connect(AC.destination); o.start(t + at); o.stop(t + at + len + 0.05); tidy(o, g); }); };
     ({ tap: () => note(494, 0, .09, .05), skip: () => note(294, 0, .1, .035),
       pick: () => { note(392, 0, .2, .07); note(587, .08, .3, .07); },
       first: () => { note(392, 0, .2, .07); note(523, .08, .22, .07); note(784, .16, .4, .07); },
@@ -878,7 +893,7 @@ $('snd').onclick = () => { muted = !muted; ls.set('tb-mute', muted); setSnd(); s
 setSnd();
 
 /* ---------- music: an original looping tune in a light, bouncy puzzle-game mood (marimba, plucked chords, a hopping bass). No audio files. ---------- */
-let musicOn = ls.get('tb-music') !== false, MG = null, musT = 0, musStep = 0, musNext = 0;
+var musicOn = ls.get('tb-music') !== false, MG = null, FG = null, musT = 0, musStep = 0, musNext = 0;
 const hz = m => 440 * Math.pow(2, (m - 69) / 12), EIGHTH = 0.21;
 const CHORDS = [[48, 4], [45, 3], [41, 4], [43, 4], [48, 4], [40, 3], [41, 4], [43, 4]];   /* root, third (4 major, 3 minor), one bar each */
 const TUNE = [[76, 1], [79, 1], [84, 2], [79, 1], [76, 1], [79, 2], [81, 1], [76, 1], [81, 2], [84, 1], [81, 1], [76, 2], [77, 1], [81, 1], [84, 2], [81, 1], [77, 1], [81, 2], [79, 1], [83, 1], [86, 2], [83, 2], [79, 2],
@@ -886,13 +901,15 @@ const TUNE = [[76, 1], [79, 1], [84, 2], [79, 1], [76, 1], [79, 2], [81, 1], [76
 const TUNE_AT = {}; { let at = 0; TUNE.forEach(([m, d]) => { if (m) TUNE_AT[at] = [m, d]; at += d; }); }
 function voice(type, f, t, peak, attack, len, vib, dest) {
   const o = AC.createOscillator(), gn = AC.createGain(); o.type = type; o.frequency.value = f;
-  if (vib) { const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = 5.2; lg.gain.value = f * .006; l.connect(lg).connect(o.frequency); l.start(t + .15); l.stop(t + len + .3); }
+  if (vib) { const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = 5.2; lg.gain.value = f * .006; l.connect(lg).connect(o.frequency); l.start(t + .15); l.stop(t + len + .3); tidy(l, lg); }
   gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(peak, t + attack);
   if (vib) { gn.gain.setValueAtTime(peak, t + Math.max(attack, len - .12)); gn.gain.exponentialRampToValueAtTime(0.0001, t + len + .18); } else gn.gain.exponentialRampToValueAtTime(0.0001, t + len);
-  o.connect(gn).connect(dest || MG); o.start(t); o.stop(t + len + .3);
+  o.connect(gn).connect(dest || MG); o.start(t); o.stop(t + len + .3); tidy(o, gn);
 }
 function musTick() {
-  if (!musicOn || !AC || document.hidden) return;
+  if (!musicOn || !AC || !MG || document.hidden || AC.state !== 'running') return;
+  /* if the page was busy and the tune fell behind, skip the missed notes instead of playing them all at once */
+  if (musNext < AC.currentTime + .02) { const miss = Math.ceil((AC.currentTime + .08 - musNext) / EIGHTH); musStep += miss; musNext += miss * EIGHTH; }
   while (musNext < AC.currentTime + 0.7) {
     const bar = Math.floor(musStep / 8) % 8, i = musStep % 8, [root, third] = CHORDS[bar], t = musNext;
     if (i === 0 || i === 4) voice('triangle', hz(root + (i ? 7 : 0)), t, .09, .006, .26);                       /* hopping bass */
@@ -904,16 +921,16 @@ function musTick() {
 function musStart() {
   if (!musicOn) return;
   try {
-    AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume();
-    if (!MG) { MG = AC.createGain(); MG.connect(AC.destination); }
+    audio();
+    if (!MG) { MG = AC.createGain(); MG.gain.value = 0.0001; MG.connect(AC.destination); }
     MG.gain.cancelScheduledValues(AC.currentTime); MG.gain.setTargetAtTime(.55, AC.currentTime, .4);
-    if (!musT) { musNext = AC.currentTime + .15; musT = setInterval(musTick, 180); }
+    if (!musT) { musNext = AC.currentTime + .15; musT = setInterval(musTick, 120); }
   } catch (e) {}
 }
+function musWire() { MG = AC.createGain(); MG.gain.value = .55; MG.connect(AC.destination); musNext = AC.currentTime + .15; }
 /* the celebration at the end of a round: the loop steps aside for a short fanfare, then starts again from the top */
-let FG = null;
 function celebrate() {
-  if (!musicOn || !AC || !MG || !musT) return false;
+  if (!musicOn || !AC || !MG || !musT || AC.state !== 'running') return false;
   try {
     const t0 = AC.currentTime + .05, s = .13, LEN = 3.1;
     if (!FG) { FG = AC.createGain(); FG.gain.value = .6; FG.connect(AC.destination); }
@@ -933,19 +950,20 @@ function musStop() { clearInterval(musT); musT = 0; if (MG && AC) MG.gain.setTar
 function setMus() { const b = $('mus'); b.setAttribute('aria-label', musicOn ? 'Music is on' : 'Music is off'); b.setAttribute('aria-pressed', musicOn ? 'true' : 'false'); }
 $('mus').onclick = () => { musicOn = !musicOn; ls.set('tb-music', musicOn); setMus(); musicOn ? musStart() : musStop(); };
 setMus();
-addEventListener('pointerdown', function first() { removeEventListener('pointerdown', first); if (musicOn) musStart(); }, { passive: true });
+addEventListener('pointerdown', () => { try { if (musicOn && !musT) musStart(); else if (AC && AC.state !== 'running' && (musicOn || !muted)) audio(); } catch (e) {} }, { passive: true });
 addEventListener('keydown', function firstK() { removeEventListener('keydown', firstK); if (musicOn) musStart(); });
-document.addEventListener('visibilitychange', () => { if (!AC || !musT) return; if (document.hidden) MG.gain.setTargetAtTime(0.0001, AC.currentTime, .1); else { musNext = Math.max(musNext, AC.currentTime + .1); MG.gain.setTargetAtTime(.55, AC.currentTime, .4); } });
+document.addEventListener('visibilitychange', () => { if (!AC || !musT || !MG) return; if (!document.hidden && AC.state !== 'running') { const p = AC.resume(); if (p && p.catch) p.catch(() => {}); } if (document.hidden) MG.gain.setTargetAtTime(0.0001, AC.currentTime, .1); else { musNext = Math.max(musNext, AC.currentTime + .1); MG.gain.setTargetAtTime(.55, AC.currentTime, .4); } });
 function pop(text) { const e = h('div', { class: 'pop' }, text); $('hud').append(e); setTimeout(() => e.remove(), 1400); const c = $('cnt'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
 function countUp(el, to) { const t0 = performance.now(), dur = 900; if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.firstChild.nodeValue = String(to); return; } (function f(now) { const k = Math.min(1, (now - t0) / dur); el.firstChild.nodeValue = String(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(f); })(t0); }
 
 /* ---------- play views ---------- */
 const panel = $('panel');
-function show(...kids) { panel.replaceChildren(...kids.flat(3).filter(Boolean)); }
+function show(...kids) { panel.classList.toggle('still', !!show.keep); show.keep = false; panel.replaceChildren(...kids.flat(3).filter(Boolean)); }
 function intro() {
   S.phase = 'intro';
   const done = PLAY.filter(r => S.mine[r.rule_id]).length, back = !!S.name && done > 0;
-  const inp = h('input', { class: 'field', id: 'player-name', type: 'text', maxlength: '24', placeholder: 'Your first name', autocomplete: 'given-name', 'aria-label': 'Your first name', value: S.name || '' });
+  const old = $('player-name'), typing = old && document.activeElement === old;
+  const inp = h('input', { class: 'field', id: 'player-name', type: 'text', maxlength: '24', placeholder: 'Your first name', autocomplete: 'given-name', 'aria-label': 'Your first name', value: (old && old.value) || S.name || '' });
   const taken = v => Object.keys(S.team).some(uid => uid !== S.uid && norm(S.team[uid].name) === norm(v));
   /* a name can only be typed once. Coming back means tapping it in the list; a new player needs a name nobody has. */
   const go = fromList => { const v = inp.value.trim().slice(0, 24); if (!v) { inp.focus(); return; }
@@ -969,6 +987,7 @@ function intro() {
         h('div', { class: 'tz back' }, h('b', null, 'Luis wakes up with a sore neck.'), h('div', { class: 't3' }, chip('Yes'), chip('No'))),
         h('div', { class: 'tz front' }, h('b', null, 'Sam sleeps on the side.'), h('em', null, 'Top zone (shoulders): Medium top layer on Firm support'), h('div', { class: 't3 cyc' }, chip('Softer'), chip('Keep Medium'), chip('Firmer')), h('strong', { class: 'plus' }, '+15')))),
     h('div', { class: 'intro-stats', id: 'intro-stats' }));
+  if (typing) { panel.classList.add('still'); inp.focus(); }
   pulse();
 }
 function valuePhrase(r) {
@@ -1014,7 +1033,10 @@ function renderQ() {
   if (S.cur.bed) {
     const pre = r.pre, who = r.who, pos = r.pos.toLowerCase(), bed = S.cur.bed;
     const qb = lock ? bed.map(x => [+S.mine[x.rule_id].c[1], +S.mine[x.rule_id].c[2]]) : (S.cur.qb || (S.cur.qb = [[null, null], [null, null], [null, null]]));
-    const n = qb.flat().filter(x => x != null).length, set = (z, L, x) => () => { if (S.phase !== 'q') return; S.cur.qb[z][L] = x; sfx('tap'); buzz(8); renderQ(); };
+    const n = qb.flat().filter(x => x != null).length, set = (z, L, x) => e => { if (S.phase !== 'q') return; S.cur.qb[z][L] = x; sfx('tap'); buzz(8);
+      const row = e && e.currentTarget && e.currentTarget.parentNode, done = $('bed-done'); if (!row || !done) return renderQ();
+      [...row.children].forEach((b, i) => b.setAttribute('aria-pressed', i === x ? 'true' : 'false'));
+      const k = S.cur.qb.flat().filter(v => v != null).length; done.disabled = k < 6; done.textContent = k < 6 ? `${k} of 6 picked` : 'Lock it in'; };
     top = [h('h1', { class: 'big sm' }, `${who} sleeps on the ${pos}.`), h('p', { class: 'fact' }, `${pre.body_type} · ${pre.example_size}`)];
     ask = [`Build ${who}’s side of the bed`, `Set up the whole bed for ${who}`, `What would you put under ${who}?`][va % 3];
     sub = `Three zones, head to foot. Pick a top layer and a support for each. Think about where ${who}’s weight sits and how the spine lines up on the ${pos}.`;
@@ -1070,6 +1092,7 @@ function renderQ() {
       body = h('div', { class: 'duo' }, opt('keep', 'Yes', aq ? '' : built ? 'Keep it' : 'Add it', () => answer('keep'), picked === 'keep'), opt('drop', 'No', aq ? '' : built ? 'Drop it' : 'Leave it out', () => answer('drop'), picked === 'drop'));
     }
   }
+  show.keep = !!S.cur.drawn; S.cur.drawn = true;
   show(h('span', { class: 'why-tag' }, tag), h('div', { class: 'qcard' }, top, h('h2', { class: 'ask' }, ask), sub ? h('p', { class: 'kicker' }, sub) : null), body,
     h('div', { class: 'mid' }, mid, lock ? null : h('button', { class: 'link q', type: 'button', onclick: skip }, 'Not sure, skip')),
     lock ? (S.cur.bed ? bedReveal() : revealBox(r)) : null);
