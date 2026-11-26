@@ -36,7 +36,7 @@ const P = {
   'NEW-08': tell('says the bed at home sags like a hammock'), 'NEW-09': tell('has a gap under the lower back when lying flat'), 'NEW-10': tell('feels pressure at the heels or knees'), 'NEW-11': tell('has restless legs'),
   'NEW-13': tell('likes to sink into a bed'), 'NEW-14': tell('likes to float on top of a bed'), 'NEW-15': tell('likes a slow hug from a bed'), 'NEW-16': tell('likes a quick bounce from a bed'), 'NEW-17': tell('likes something between a slow hug and a quick bounce'),
   'NEW-18': tell('says the bed at home is too soft'), 'NEW-19': tell('says the bed at home is too firm'), 'NEW-20': tell('wants the very top to feel very plush'), 'NEW-21': tell('sleeps hot'), 'NEW-22': tell('sleeps cold'),
-  'NEW-23': tell('says natural materials are very important'), 'NEW-26': tell('gets woken up by a partner\u2019s movement'), 'NEW-33': tell('says cooling and pressure relief are very important'), 'NEW-39': tell('carries most of their weight in the hips'), 'NEW-40': tell('carries most of their weight around the middle'), 'NEW-41': tell('carries most of their weight in the shoulders and chest'),
+  'NEW-23': tell('says natural materials are very important'), 'NEW-26': tell('gets woken up by a partner\u2019s movement'), 'NEW-33': tell('says cooling and pressure relief are very important'), 'NEW-39': ['frame', 'carries most of their weight in the hips'], 'NEW-40': ['frame', 'carries most of their weight around the middle'], 'NEW-41': ['frame', 'carries most of their weight in the shoulders and chest'],
   'NEW-44': sore('a sore neck'), 'NEW-45': sore('sore hips and pressure points')
 };
 /* yes or no rules, told as a sleeper: [what we know, the question] */
@@ -484,14 +484,14 @@ function intro() {
       h('div', { class: 'hero-copy' },
         h('p', { class: 'eyebrow' }, 'Sleep Fit Tune-Up'),
         h('h1', { class: 'big xl' }, back ? `Welcome back, ${S.name}.` : 'Fit the bed to the sleeper.'),
-        h('p', { class: 'lead' }, back ? `${done} of ${PLAY.length} answered. Pick up where the team needs you.` : 'You meet a sleeper. You say softer, firmer or no change. 20 questions a round.'),
+        h('p', { class: 'lead' }, back ? `${done} of ${PLAY.length} answered. Pick up where the team needs you.` : 'You meet a sleeper. You say how their bed should feel. 20 questions a round.'),
         h('div', { class: 'row' }, inp, h('button', { class: 'btn', type: 'button', onclick: () => go() }, back ? 'Keep going' : 'Start')),
         h('p', { class: 'name-msg', id: 'name-msg', role: 'alert', hidden: true }),
         back ? h('button', { class: 'link q', type: 'button', onclick: () => myAnswers() }, 'Review or change my answers') : null,
         h('div', { class: 'back-names', id: 'back-names', hidden: true })),
       h('div', { class: 'teaser', 'aria-hidden': 'true' },
         h('div', { class: 'tz back' }, h('b', null, 'Luis wakes up with a sore neck.'), h('div', { class: 't3' }, chip('Yes'), chip('No'))),
-        h('div', { class: 'tz front' }, h('b', null, 'Sam sleeps on the side.'), h('em', null, 'The top layer under Sam\u2019s shoulders should be'), h('div', { class: 't3 cyc' }, chip('Softer'), chip('No change'), chip('Firmer')), h('strong', { class: 'plus' }, '+15')))),
+        h('div', { class: 'tz front' }, h('b', null, 'Sam sleeps on the side.'), h('em', null, 'Under Sam\u2019s shoulders: a Medium top layer on Firm support.'), h('div', { class: 't3 cyc' }, chip('Softer'), chip('Keep Medium'), chip('Firmer')), h('strong', { class: 'plus' }, '+15')))),
     h('div', { class: 'intro-stats', id: 'intro-stats' }));
   pulse();
 }
@@ -539,22 +539,33 @@ function renderQ() {
       [h('p', { class: 'eyebrow' }, `Meet ${who} · ${size}`), h('h1', { class: 'big sm' }, `${bt}. A ${pos} sleeper.`)],
       [h('h1', { class: 'big sm' }, `Picture ${who}: ${low}.`), h('p', { class: 'fact' }, `Sleeps on the ${pos} · ${size}`)]][va % 3];
     ask = [`How firm would you make ${part}?`, `What would you pick for ${part}?`, `${Part} should be`][(va + (va > 2 ? 1 : 0)) % 3];
-    sub = r.sup ? 'The support is the coils or core underneath. Firm is firm, whatever it is made of.' : 'The top layer is the comfort layer you feel first.';
+    sub = r.sup ? 'The support is the coils or core underneath. Assume the top layer is right for this sleeper.' : 'The top layer is the comfort layer you feel first. Assume the support underneath is right for this sleeper.';
     body = h('div', { class: 'trio' }, r.opts.map((f, x) => opt('f' + x, f, '', () => answer('f' + x), picked === 'f' + x)));
   } else
   if (r.kind === 'feel' || r.kind === 'pull') {
     const preset = r.p, sized = lock ? mineV.s != null : (pend && pend !== 'same' && pend !== 'no' && !r.fixed);
+    /* "average" spelled out, and never said about the thing the question is about */
+    const avg = !preset ? [] : preset[0] === 'build' ? ['Average shape, nothing else unusual.', 'An average shape, and no aches or special wishes.', 'Nothing else stands out.']
+      : preset[0] === 'frame' ? ['Average weight for their height, nothing else unusual.', 'Average weight, and no aches or special wishes.', 'Nothing else stands out.']
+      : ['Average height, weight and shape otherwise.', 'Average build, and nothing else unusual.', 'Average height and weight. Nothing else stands out.'];
     top = preset
-      ? [[h('h1', { class: 'big sm' }, `${r.who} ${preset[1]}.`), h('p', { class: 'kicker' }, 'Otherwise an average sleeper.')],
-         [h('p', { class: 'eyebrow' }, `Meet ${r.who}`), h('h1', { class: 'big sm' }, `${r.who} ${preset[1]}.`), h('p', { class: 'kicker' }, 'Everything else about them is average.')],
-         [h('h1', { class: 'big sm' }, `Picture this: ${r.who} ${preset[1]}.`), h('p', { class: 'kicker' }, 'Average in every other way.')]][va % 3]
+      ? [[h('h1', { class: 'big sm' }, `${r.who} ${preset[1]}.`), h('p', { class: 'kicker' }, avg[0])],
+         [h('p', { class: 'eyebrow' }, `Meet ${r.who}`), h('h1', { class: 'big sm' }, `${r.who} ${preset[1]}.`), h('p', { class: 'kicker' }, avg[1])],
+         [h('h1', { class: 'big sm' }, `Picture this: ${r.who} ${preset[1]}.`), h('p', { class: 'kicker' }, avg[2])]][va % 3]
       : r.al ? [h('p', { class: 'kicker' }, 'For every sleeper'), h('h1', { class: 'big sm' }, r.al.head)]
       : [h('p', { class: 'kicker' }, `We ask ${r.who}:`), h('h1', { class: 'big sm' }, r.question), h('p', { class: 'ansline' }, `${r.who} says: `, h('b', null, `\u201C${r.answer}\u201D`))];
     if (r.kind === 'feel') {
-      ask = [`What would you do with ${placeWords(r)}?`, `How would you change ${placeWords(r)}?`, `Would you make ${placeWords(r)} softer or firmer?`][(va + (va > 2 ? 1 : 0)) % 3];
-      sub = layerHint(r);
+      /* the starting point is the whole bed under that zone, both layers, so the answer has a place to start from:
+         what an average back sleeper gets. Medium on top, Firm underneath (the middle of each scale) */
+      const both = r.layer.startsWith('Comfort and s'), sup = r.layer === 'Support', base = sup ? 'Firm' : 'Medium', whose = r.who + '’s';
+      const where = whole(r) ? `Across ${whose} whole side` : `Under ${whose} ${r.zone.toLowerCase()}`, what = both ? 'it' : sup ? 'the support' : 'the top layer';
+      ask = [`${where}: a Medium top layer on Firm support. What would you do${both ? '' : ' with ' + what}?`,
+        `${where}, the bed starts Medium on top and Firm underneath. How would you change ${what}?`,
+        `${where}: Medium on top, Firm support below. Would you change ${what}?`][(va + (va > 2 ? 1 : 0)) % 3];
+      sub = `That is what an average back sleeper gets. ${both ? 'Softer or firmer applies to both layers.' : sup ? 'You are changing the support only. The top layer stays Medium.' : 'You are changing the top layer only. The support stays Firm.'}`;
+      const keepLabel = both ? 'Keep it' : `Keep ${base}`;
       const d = c => r.fixed ? () => answer(c) : c === 'same' ? () => answer('same') : choose(c);
-      body = [h('div', { class: 'trio' }, opt('softer', 'Softer', '', d('softer'), picked === 'softer'), opt('same', 'No change', '', d('same'), picked === 'same'), opt('firmer', 'Firmer', '', d('firmer'), picked === 'firmer')),
+      body = [h('div', { class: 'trio' }, opt('softer', 'Softer', '', d('softer'), picked === 'softer'), opt('same', keepLabel, '', d('same'), picked === 'same'), opt('firmer', 'Firmer', '', d('firmer'), picked === 'firmer')),
         sized ? [h('h2', { class: 'ask solo' }, `How much ${picked}?`), sizes(FEEL_SIZES, 'quad')] : null];
     } else {
       ask = r.al ? r.al.ask(r.who) : r.effect.startsWith('Adds weight toward ') ? `Should that push ${r.who}\u2019s bed toward ${r.effect.slice(19)}?` : `Because of that, should we: ${lower1(r.effect)}?`; sub = r.al ? r.al.sub : r.plain_explanation;
