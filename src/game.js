@@ -21,6 +21,13 @@ const STARTERS = ['POS-SIDE-01', 'SOR-SHO-01', 'NEW-24'];
 const NAMES = ['Maya', 'Sam', 'Jordan', 'Priya', 'Luis', 'Noor', 'Kai', 'Imani', 'Theo', 'Jun', 'Dana', 'Remy'];
 /* size choices: [label, hint, feel steps, strength 0-3] */
 const FEEL_SIZES = [['A little', 'A quarter step', .25, 1], ['Half a step', '', .5, 1.5], ['A full step', 'Like Medium to Plush', 1, 2], ['Two steps', 'Like Firm to Plush', 2, 3]];
+/* the size hints name the real move from the starting bed (Medium top layer on Firm support), in the direction picked.
+   Two steps would leave the three levels, so it is only shown when an older answer already uses it. */
+function feelSizes(dir, both, sup, two) {
+  const up = dir === 'firmer', base = sup ? 'Firm' : 'Medium', to = sup ? (up ? 'Extra Firm' : 'Medium') : (up ? 'Firm' : 'Plush');
+  const hints = both ? [`Same levels, a touch ${dir}`, 'Halfway to the next level', `Both go one level ${dir}`] : [`Still ${base}, a touch ${dir}`, `Halfway to ${to}`, `${base} to ${to}`];
+  return FEEL_SIZES.slice(0, two ? 4 : 3).map((z, i) => i < 3 ? [z[0], hints[i], z[2], z[3]] : [z[0], '', z[2], z[3]]);
+}
 const PULL_SIZES = [['A nudge', 'One voice among many', 0, 1], ['A real pull', 'Usually wins', 0, 2], ['It decides', 'Outranks the body answers', 0, 3]];
 /* sleeper presets for built rules: [field, what is different, compared with] */
 const SIDE = ['sleeps', 'sleeps on the side'], STOM = ['sleeps', 'sleeps on the stomach'];
@@ -582,7 +589,7 @@ function renderQ() {
       const keepLabel = both ? 'Keep both' : `Keep ${base}`;
       const d = c => r.fixed ? () => answer(c) : c === 'same' ? () => answer('same') : choose(c);
       body = [h('div', { class: 'trio' }, opt('softer', 'Softer', '', d('softer'), picked === 'softer'), opt('same', keepLabel, '', d('same'), picked === 'same'), opt('firmer', 'Firmer', '', d('firmer'), picked === 'firmer')),
-        sized ? [h('h2', { class: 'ask solo' }, `How much ${picked}?`), sizes(FEEL_SIZES, 'quad')] : null];
+        sized ? [h('h2', { class: 'ask solo' }, `How much ${picked}?`), sizes(feelSizes(picked, both, sup, lock && mineV.s === 3), lock && mineV.s === 3 ? 'quad' : 'quad three')] : null];
     } else {
       ask = r.al ? r.al.ask(r.who) : r.effect.startsWith('Adds weight toward ') ? `Should that push ${r.who}\u2019s bed toward ${r.effect.slice(19)}?` : `Because of that, should we: ${lower1(r.effect)}?`; sub = r.al ? r.al.sub : r.plain_explanation;
       body = [h('div', { class: 'duo' }, opt('yes', 'Yes', '', choose('yes'), picked === 'yes'), opt('no', 'No', '', () => answer('no'), picked === 'no')),
