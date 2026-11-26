@@ -2,14 +2,17 @@ const RULES = __RULES__;
 /* ---------- body type presets: the presets from the rule table's "Body type presets" sheet, six parts each ---------- */
 const PRESETS = __PRESETS__;
 const COMFORT = ['Plush', 'Medium', 'Firm'], SUPPORT = ['Medium', 'Firm', 'Extra Firm'];
-/* [id suffix, sheet column, zone, is support] */
-const PARTS = [['CS', 'comfort_shoulders', 'Shoulders', 0], ['CH', 'comfort_hips', 'Hips', 0], ['CL', 'comfort_legs', 'Legs', 0], ['SS', 'support_shoulders', 'Shoulders', 1], ['SH', 'support_hips', 'Hips', 1], ['SL', 'support_legs', 'Legs', 1]];
-/* the sheet has one row per body type and sleeping position: each body type in all three sleeping positions (usual_position marks the body type's own). Six parts each. */
-const presetId = (pre, k) => `${pre.preset_id}-${PARTS[k][0]}`;
-PRESETS.forEach(pre => PARTS.forEach((pt, k) => { const own = pre.usual_position === 'Yes';
-  RULES.push({ rule_id: presetId(pre, k), status: 'Preset', chapter: 'Body types', question: `${pre.body_type} (${pre.example_size})`, answer: `Sleeps on the ${pre.sleep_position.toLowerCase()}`, zone: pt[2], layer: pt[3] ? 'Support' : 'Comfort', effect: 'Set the firmness', current_value: pre[pt[1]], unit: 'feel', team_weight: null, team_notes: null, plain_explanation: 'The team sets the starting firmness for this body type and sleeping position.', source: 'Body type presets sheet. Set in the team game.', review_flag: null, pre, pos: pre.sleep_position, own, part: k, sup: !!pt[3], opts: pt[3] ? SUPPORT : COMFORT }); }));
+/* the three zones of a side, head to foot: [id suffix, zone in the rule table, sheet column suffix, name shown to players] */
+const ZONES = [['TOP', 'Shoulders', 'shoulders', 'Top zone'], ['MID', 'Hips', 'hips', 'Center zone'], ['BOT', 'Legs', 'legs', 'Bottom zone']];
+const ZONE_NAME = { Shoulders: 'Top zone', Hips: 'Center zone', Legs: 'Bottom zone' };
+const zoneFull = z => ZONE_NAME[z] ? `${ZONE_NAME[z]} (${z.toLowerCase()})` : z;
+const LAYERS = [COMFORT, SUPPORT];
+const pairName = (c, s) => `${COMFORT[c]} on ${SUPPORT[s]}`;
+/* one question per body type, sleeping position and zone. The answer is a pair: 'p' + top layer (0-2) + support (0-2). */
+const presetId = (pre, z) => `${pre.preset_id}-${ZONES[z][0]}`;
+PRESETS.forEach(pre => ZONES.forEach((zn, z) => { const own = pre.usual_position === 'Yes', d = [pre['comfort_' + zn[2]], pre['support_' + zn[2]]];
+  RULES.push({ rule_id: presetId(pre, z), status: 'Preset', chapter: 'Body types', question: `${pre.body_type} (${pre.example_size})`, answer: `Sleeps on the ${pre.sleep_position.toLowerCase()}`, zone: zn[1], layer: 'Comfort and support', effect: 'Set the firmness of the top layer and the support', current_value: `${d[0]} on ${d[1]}`, unit: 'top layer on support', team_weight: null, team_notes: null, plain_explanation: 'The team sets the starting bed for this body type, sleeping position and zone.', source: 'Body type presets sheet. Set in the team game.', review_flag: null, pre, pos: pre.sleep_position, own, z, draft: d }); }));
 const BODY_TYPES = [...new Set(PRESETS.map(p => p.body_type))].map(bt => PRESETS.filter(p => p.body_type === bt));
-const feelName = (r, x) => r.opts[x];
 
 const COLS = ['rule_id','status','chapter','question','answer','zone','layer','effect','current_value','unit','team_weight','team_notes','plain_explanation','source','review_flag'];
 const ROUND = 20;
@@ -70,7 +73,7 @@ RULES.forEach((r, i) => {
   r.mult = r.unit.startsWith('score points across') ? 2 : 1;      /* asked against an average sleeper = half the range */
   r.per = r.unit.startsWith('score points per BMI') ? 10 : 1;     /* asked for a sleeper ten BMI points heavier */
 });
-RULES.forEach(r => { if (r.pre) r.kind = 'pick'; });
+RULES.forEach(r => { if (r.pre) r.kind = 'pair'; });
 const BY_ID = Object.fromEntries(RULES.map(r => [r.rule_id, r]));
 /* the technical numbers (load multipliers, penalties, tolerances) are not gut calls, so the game does not ask them */
 /* construction is not up for a vote: the game assumes the top model (three zones a side, two sides), so the standard build rules are not asked */
@@ -110,7 +113,7 @@ function scaled(r, f) { const base = r.unit.startsWith('times') ? 1 : 0; return 
 function cleanVote(r, a) {
   if (!a || typeof a !== 'object') return null;
   const sz = n => Number.isInteger(a.s) && a.s >= 0 && a.s < n;
-  if (r.kind === 'pick') return ['f0', 'f1', 'f2'].includes(a.c) ? a : null;
+  if (r.kind === 'pair') return typeof a.c === 'string' && /^p[0-2][0-2]$/.test(a.c) ? a : null;
   if (r.kind === 'tune') return ['less', 'right', 'more'].includes(a.c) ? a : null;
   if (r.kind === 'agree') return ['keep', 'drop'].includes(a.c) ? a : null;
   if (r.kind === 'pull') return a.c === 'no' || (a.c === 'yes' && sz(3)) ? a : null;
@@ -169,23 +172,28 @@ function stat0(r, exceptUid, only) {
   const mk = exceptUid ? myKey() : null, vs = only || votesFor(r).filter(v => v.uid !== exceptUid && v.key !== mk), n = vs.length;
   const s = { n, vs, team: null, agree: 0, conf: 'none', c: {}, top: null, net: 0, keep: null };
   if (!n) return s;
-  const c = { tune: { less: 0, right: 0, more: 0 }, agree: { keep: 0, drop: 0 }, pull: { yes: 0, no: 0 }, feel: { softer: 0, same: 0, firmer: 0 }, pick: { f0: 0, f1: 0, f2: 0 } }[r.kind];
-  vs.forEach(v => c[v.c]++); s.c = c;
+  const c = { tune: { less: 0, right: 0, more: 0 }, agree: { keep: 0, drop: 0 }, pull: { yes: 0, no: 0 }, feel: { softer: 0, same: 0, firmer: 0 }, pair: {} }[r.kind];
+  vs.forEach(v => { c[v.c] = (c[v.c] || 0) + 1; }); s.c = c;
   s.top = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; s.agree = c[s.top] / n;
   if (r.kind === 'tune') { s.net = (c.more - c.less) / n; s.team = scaled(r, 1 + 0.5 * s.net); }
-  else if (r.kind === 'pick') s.team = Math.round(med(vs.map(v => +v.c[1])));
+  else if (r.kind === 'pair') s.team = [1, 2].map(k => Math.round(med(vs.map(v => +v.c[k]))));
   else if (r.kind === 'agree') s.keep = c.keep >= c.drop;
   else if (r.kind === 'feel' && r.fixed) s.keep = c[r.dir] >= n / 2;
   else { const mid = med(vs.map(v => worth(r, v))); s.team = r.al ? r.al.zero + r.al.per * mid : (r.kind === 'feel' && r.status === 'Built') ? mid * r.step * r.mult / r.per : mid; }
   const ranked = Object.values(c).sort((a, b) => b - a);
   s.conf = n < 3 ? 'thin' : (ranked[0] >= 3 && ranked[0] - (ranked[1] || 0) >= 2 && s.agree >= 0.6) ? 'valid' : 'split';
+  if (r.kind === 'pair') {   /* each layer is judged on its own: the pair is settled when both layers are */
+    s.parts = [1, 2].map(k => { const cc = [0, 0, 0]; vs.forEach(v => cc[+v.c[k]]++); const rk = [...cc].sort((a, b) => b - a); return { c: cc, share: rk[0] / n, ok: rk[0] >= 3 && rk[0] - rk[1] >= 2 && rk[0] / n >= 0.6 }; });
+    s.agree = Math.min(s.parts[0].share, s.parts[1].share);
+    s.conf = n < 3 ? 'thin' : s.parts[0].ok && s.parts[1].ok ? 'valid' : 'split';
+  }
   return s;
 }
 const CONF = { none: 'No answers', thin: 'Answered', valid: 'Validated', split: 'Not clear yet' };
 const strengthWords = m => m < 0.5 ? 'ignore it' : m < 1.5 ? 'a nudge' : m < 2.5 ? 'a full step' : 'outranks the body answers';
 function teamText(r, s) {
   if (!s.n) return '–';
-  if (r.kind === 'pick') return feelName(r, s.team);
+  if (r.kind === 'pair') return pairName(s.team[0], s.team[1]);
   if (s.keep != null) return s.keep ? 'Keep' : 'Drop';
   if (r.kind === 'tune') { const d = Math.round(s.net * 50); return `${fmt(s.team)}${d ? ` (${d > 0 ? '+' : ''}${d}%)` : ' (no change)'}`; }
   if (r.al) { const m = (s.team - r.al.zero) / r.al.per; return `${fmt(s.team)} (${m < 0.5 ? 'no' : m < 1.5 ? 'a little' : m < 2.5 ? 'clearly' : 'a lot'})`; }
@@ -194,7 +202,7 @@ function teamText(r, s) {
   return Math.abs(s.team) < 0.0005 ? '0 (no change)' : `${s.team < 0 ? opp : r.dir} by ${fmt(Math.abs(s.team))}`;
 }
 function draftText(r) {
-  if (r.kind === 'pick') return r.current_value || 'No preset yet';
+  if (r.kind === 'pair') return r.current_value || 'No preset yet';
   if (r.kind === 'tune' || r.al) return fmt(r.current_value);
   if (r.status === 'Proposed') return r.kind === 'agree' ? 'Proposed rule' : 'No weight yet';
   if (r.kind === 'agree' || r.fixed) return r.kind === 'agree' ? 'Fixed rule' : r.effect;
@@ -202,7 +210,7 @@ function draftText(r) {
 }
 function breakdown(r, s) {
   if (!s.n) return 'No answers yet';
-  if (r.kind === 'pick') return r.opts.map((o, x) => `${s.c['f' + x]} ${o.toLowerCase()}`).join(' · ');
+  if (r.kind === 'pair') return s.parts ? s.parts.map((p, k) => `${k ? 'Support' : 'Top layer'}: ` + LAYERS[k].map((o, x) => `${p.c[x]} ${o.toLowerCase()}`).join(', ')).join('. ') : '';
   const c = s.c;
   if (r.kind === 'tune') return `${c.less} down · ${c.right} right · ${c.more} up`;
   if (r.kind === 'agree') return `${c.keep} keep · ${c.drop} drop`;
@@ -491,7 +499,7 @@ function intro() {
         h('div', { class: 'back-names', id: 'back-names', hidden: true })),
       h('div', { class: 'teaser', 'aria-hidden': 'true' },
         h('div', { class: 'tz back' }, h('b', null, 'Luis wakes up with a sore neck.'), h('div', { class: 't3' }, chip('Yes'), chip('No'))),
-        h('div', { class: 'tz front' }, h('b', null, 'Sam sleeps on the side.'), h('em', null, 'Shoulders now: Medium top \u00B7 Firm support'), h('div', { class: 't3 cyc' }, chip('Softer'), chip('Keep Medium'), chip('Firmer')), h('strong', { class: 'plus' }, '+15')))),
+        h('div', { class: 'tz front' }, h('b', null, 'Sam sleeps on the side.'), h('em', null, 'Top zone (shoulders): Medium top layer on Firm support'), h('div', { class: 't3 cyc' }, chip('Softer'), chip('Keep Medium'), chip('Firmer')), h('strong', { class: 'plus' }, '+15')))),
     h('div', { class: 'intro-stats', id: 'intro-stats' }));
   pulse();
 }
@@ -532,20 +540,21 @@ function renderQ() {
   const sizes = (list, cls) => h('div', { class: cls + ' sizes' }, list.map((z, i) => opt(i, z[0], z[1], () => answer(S.cur.pend, i), lock && mineV.s === i)));
   let top, ask, sub = null, body, mid = null;
   const va = S.cur.va || 0;
-  if (r.kind === 'pick') {
+  if (r.kind === 'pair') {
     const pre = r.pre, who = r.who, pos = r.pos.toLowerCase(), size = pre.example_size, bt = pre.body_type, low = bt[0].toLowerCase() + bt.slice(1);
-    const layer = r.sup ? 'support' : 'top layer', z = r.zone.toLowerCase();
-    top = [[h('h1', { class: 'big sm' }, `${who} sleeps on the ${pos}.`), h('p', { class: 'fact' }, `${bt} \u00B7 ${size}`)],
-      [h('p', { class: 'eyebrow' }, `Meet ${who} \u00B7 ${size}`), h('h1', { class: 'big sm' }, `${bt}. A ${pos} sleeper.`)],
-      [h('h1', { class: 'big sm' }, `Picture ${who}: ${low}.`), h('p', { class: 'fact' }, `Sleeps on the ${pos} \u00B7 ${size}`)]][va % 3];
-    ask = [`${layer[0].toUpperCase() + layer.slice(1)} under the ${z}?`, `Under the ${z}, the ${layer} should be`, `Pick the ${layer} for the ${z}`][(va + (va > 2 ? 1 : 0)) % 3];
-    sub = null;
-    body = h('div', { class: 'trio' }, r.opts.map((f, x) => opt('f' + x, f, '', () => answer('f' + x), picked === 'f' + x)));
+    const qc = lock ? +mineV.c[1] : S.cur.qc, qs = lock ? +mineV.c[2] : S.cur.qs;
+    const set = (k, x) => () => { if (S.phase !== 'q') return; S.cur[k] = x; sfx('tap'); buzz(8); if (S.cur.qc != null && S.cur.qs != null) answer('p' + S.cur.qc + S.cur.qs); else renderQ(); };
+    top = [[h('h1', { class: 'big sm' }, `${who} sleeps on the ${pos}.`), h('p', { class: 'fact' }, `${bt} · ${size}`)],
+      [h('p', { class: 'eyebrow' }, `Meet ${who} · ${size}`), h('h1', { class: 'big sm' }, `${bt}. A ${pos} sleeper.`)],
+      [h('h1', { class: 'big sm' }, `Picture ${who}: ${low}.`), h('p', { class: 'fact' }, `Sleeps on the ${pos} · ${size}`)]][va % 3];
+    ask = [`${zoneFull(r.zone)}: what goes there?`, `Build the ${zoneFull(r.zone).toLowerCase()}`, `What would you put in the ${zoneFull(r.zone).toLowerCase()}?`][(va + (va > 2 ? 1 : 0)) % 3];
+    body = [h('h2', { class: 'ask solo' }, 'Top layer'), h('div', { class: 'trio tight' }, COMFORT.map((f, x) => opt('c' + x, f, '', set('qc', x), qc === x))),
+      h('h2', { class: 'ask solo' }, 'Support'), h('div', { class: 'trio tight' }, SUPPORT.map((f, x) => opt('s' + x, f, '', set('qs', x), qs === x)))];
   } else
   if (r.kind === 'feel' || r.kind === 'pull') {
     const preset = r.p, sized = lock ? mineV.s != null : (pend && pend !== 'same' && pend !== 'no' && !r.fixed);
     /* the starting bed in one short line: what an average back sleeper gets (Medium on top, Firm underneath) */
-    const zoneW = whole(r) ? 'Whole side' : r.zone, start = r.kind === 'feel' ? h('p', { class: 'fact' }, `${zoneW} now: Medium top \u00B7 Firm support`) : null, avg = [start, start, start];
+    const zoneW = whole(r) ? 'Whole side' : zoneFull(r.zone), start = r.kind === 'feel' ? h('p', { class: 'fact' }, `${zoneW}: Medium top layer on Firm support`) : null, avg = [start, start, start];
     top = preset
       ? [[h('h1', { class: 'big sm' }, `${r.who} ${preset[1]}.`), avg[0]],
          [h('p', { class: 'eyebrow' }, `Meet ${r.who}`), h('h1', { class: 'big sm' }, `${r.who} ${preset[1]}.`), avg[1]],
@@ -594,7 +603,7 @@ function revealBox(r) {
   const note = h('input', { class: 'field', id: 'note-' + r.rule_id, type: 'text', maxlength: '200', placeholder: 'Your note for the team', 'aria-label': 'Note for the team', value: mineV.n || '', hidden: !mineV.n });
   const add = h('button', { class: 'link q', type: 'button', hidden: !!mineV.n, onclick: () => { note.hidden = false; add.hidden = true; note.focus(); } }, 'Add a note (+2)');
   const go = () => { const t = note.value.trim(); if (t !== (mineV.n || '')) { mineV.n = t; save(); } S.cur.back ? myAnswers() : (S.session % ROUND === 0 && S.session > 0) ? roundEnd() : next(); };
-  const redo = h('button', { class: 'link q', type: 'button', onclick: () => { S.cur.fix = true; S.cur.pend = null; S.phase = 'q'; renderQ(); } }, 'Change my answer');
+  const redo = h('button', { class: 'link q', type: 'button', onclick: () => { S.cur.fix = true; S.cur.pend = null; S.cur.qc = S.cur.qs = null; S.phase = 'q'; renderQ(); } }, 'Change my answer');
   note.addEventListener('keydown', e => { if (e.key === 'Enter') { e.stopPropagation(); go(); } });
   return h('div', { class: 'reveal', role: 'status' }, h('h3', null, head), h('p', null, status), h('div', { class: 'row' }, note, h('button', { class: 'btn', type: 'button', id: 'next-btn', onclick: go }, S.cur.back ? 'Back to my answers' : 'Next')), h('div', { class: 'row links' }, add, redo));
 }
@@ -620,16 +629,16 @@ function answer(c, s, v) {
 }
 function mineLabel(r, m) {
   const sz = (list) => m.s != null && list[m.s] ? ', ' + list[m.s][0].toLowerCase() : '';
-  if (r.kind === 'pick') return r.opts[+m.c[1]];
+  if (r.kind === 'pair') return pairName(+m.c[1], +m.c[2]);
   if (r.kind === 'feel') return ({ softer: 'Softer', same: 'No change', firmer: 'Firmer' })[m.c] + (m.c === 'same' ? '' : sz(FEEL_SIZES));
   if (r.kind === 'pull') return m.c === 'yes' ? 'Yes' + sz(r.al ? ALIGN_SIZES : PULL_SIZES) : 'No';
   return m.c === 'keep' ? 'Yes' : 'No';
 }
 function mineTitle(r) {
-  if (r.kind === 'pick') return [`${r.pre.body_type}, on the ${r.pos.toLowerCase()}`, `${r.sup ? 'Support' : 'Top layer'} under the ${r.zone.toLowerCase()}`];
+  if (r.kind === 'pair') return [`${r.pre.body_type}, on the ${r.pos.toLowerCase()}`, zoneFull(r.zone)];
   const aq = AQ[r.rule_id]; if (aq) return [aq[0]('A sleeper'), aq[1]];
   if (r.al && r.al.head) return [r.al.head, ''];
-  if (r.p) return [`A sleeper who ${r.p[1]}`, r.kind === 'feel' ? `${r.layer === 'Support' ? 'Support' : r.layer.startsWith('Comfort and s') ? 'The bed' : 'Top layer'}${whole(r) ? ', whole side' : ' under the ' + r.zone.toLowerCase()}` : 'Should it count?'];
+  if (r.p) return [`A sleeper who ${r.p[1]}`, r.kind === 'feel' ? `${r.layer === 'Support' ? 'Support' : r.layer.startsWith('Comfort and s') ? 'The bed' : 'Top layer'}, ${whole(r) ? 'whole side' : zoneFull(r.zone).toLowerCase()}` : 'Should it count?'];
   return [r.question, r.answer];
 }
 function myAnswers() {
@@ -690,7 +699,7 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- results ---------- */
-const FILTERS = { All: () => true, Presets: r => r.kind === 'pick', Built: r => r.status === 'Built', Proposed: r => r.status === 'Proposed', Validated: (r, s) => s.conf === 'valid', 'Not clear': (r, s) => s.conf === 'split', 'Needs answers': (r, s) => !r.tech && s.conf !== 'valid' };
+const FILTERS = { All: () => true, Presets: r => r.kind === 'pair', Built: r => r.status === 'Built', Proposed: r => r.status === 'Proposed', Validated: (r, s) => s.conf === 'valid', 'Not clear': (r, s) => s.conf === 'split', 'Needs answers': (r, s) => !r.tech && s.conf !== 'valid' };
 function results() {
   const stats = RULES.map(r => [r, stat(r)]), p = progress(), sc = scores();
   const lead = sc[0], second = sc[1], need = Math.max(0, p.N * 3 - stats.reduce((t, x) => t + (x[0].tech ? 0 : Math.min(3, x[1].n)), 0));
@@ -711,23 +720,23 @@ function results() {
   $('chap').replaceChildren(...chaps.map(c => h('div', { class: 'chrow' }, h('span', null, c.name), h('div', { class: 'chbar', role: 'img', 'aria-label': `${c.val} validated, ${c.ans} answered of ${c.n}` }, h('i', { class: 'ans', style: `width:${pc(c.ans / c.n)}%` }), h('i', { class: 'val', style: `width:${pc(c.val / c.n)}%` })), h('em', null, `${c.val}/${c.n}`))));
   $('sum').replaceChildren(...tiles([[String(sc.length), sc.length === 1 ? 'player' : 'players'], [String(p.total), 'answers']]).children);
   /* still to settle: questions where the answers contradict each other, with who said what, and a final call */
-  const optsFor = r => r.kind === 'pick' ? r.opts.map((o, x) => ['f' + x, o]) : r.kind === 'feel' ? [['softer', 'Softer'], ['same', 'No change'], ['firmer', 'Firmer']] : r.kind === 'pull' ? [['yes', 'Yes'], ['no', 'No']] : [['keep', 'Yes'], ['drop', 'No']];
+  const optsFor = (r, s) => r.kind === 'pair' ? [...new Set([...s.vs.map(v => v.c), 'p' + s.team.join(''), ...(s.final ? [s.final.c] : [])])].sort().map(c => [c, pairName(+c[1], +c[2])]) : r.kind === 'feel' ? [['softer', 'Softer'], ['same', 'No change'], ['firmer', 'Firmer']] : r.kind === 'pull' ? [['yes', 'Yes'], ['no', 'No']] : [['keep', 'Yes'], ['drop', 'No']];
   const open = stats.filter(([r, s]) => !r.tech && (s.raw === 'split' || s.final)).sort((a, b) => (a[1].final ? 1 : 0) - (b[1].final ? 1 : 0) || b[1].n - a[1].n);
   const todo = open.filter(x => !x[1].final).length;
   $('settle-sub').textContent = !open.length ? 'Nothing is contested yet. A question shows up here once three or more people have answered and no answer clearly wins.' : `${todo} ${todo === 1 ? 'question has' : 'questions have'} contradicting answers. More answers may settle them. If not, make the final call here. A final call counts as the team's answer and can be taken back.`;
   $('settle').replaceChildren(...open.slice(0, S.showS || 6).map(([r, s]) => { const [a, b] = mineTitle(r);
     return h('div', { class: 'dcard scard' + (s.final ? ' done' : '') }, h('b', { class: 'pname' }, a), b ? h('span', { class: 'psize' }, b) : null,
-      h('ul', { class: 'who' }, optsFor(r).map(([c, label]) => { const vs = s.vs.filter(v => v.c === c); return vs.length ? h('li', null, h('b', null, `${label} (${vs.length})`), vs.map(v => v.name || 'Someone').join(', ')) : null; })),
+      h('ul', { class: 'who' }, optsFor(r, s).map(([c, label]) => { const vs = s.vs.filter(v => v.c === c); return vs.length ? h('li', null, h('b', null, `${label} (${vs.length})`), vs.map(v => v.name || 'Someone').join(', ')) : null; })),
       s.vs.filter(v => v.n).map(v => h('p', { class: 'snote' }, `${v.name || 'Someone'}: “${v.n}”`)),
-      s.final ? h('div', { class: 'row' }, h('span', { class: 'pill strong' }, `Final call: ${optsFor(r).find(o => o[0] === s.final.c)[1]}, by ${s.final.by}`), h('button', { class: 'link q', type: 'button', onclick: () => setFinal(r, null) }, 'Take it back'))
-        : h('div', { class: 'row' }, h('span', { class: 'flab' }, 'Final call'), optsFor(r).map(([c, label]) => h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { if (!S.name) { $('settle-sub').textContent = 'Enter your name on the Play page first, so the final call carries your name.'; return; } setFinal(r, c); } }, label)))); }));
+      s.final ? h('div', { class: 'row' }, h('span', { class: 'pill strong' }, `Final call: ${optsFor(r, s).find(o => o[0] === s.final.c)[1]}, by ${s.final.by}`), h('button', { class: 'link q', type: 'button', onclick: () => setFinal(r, null) }, 'Take it back'))
+        : h('div', { class: 'row' }, h('span', { class: 'flab' }, 'Final call'), optsFor(r, s).map(([c, label]) => h('button', { class: 'btn ghost sm', type: 'button', onclick: () => { if (!S.name) { $('settle-sub').textContent = 'Enter your name on the Play page first, so the final call carries your name.'; return; } setFinal(r, c); } }, label)))); }));
   $('settle-more').hidden = open.length <= (S.showS || 6);
   const pcards = BODY_TYPES.map(rows => { const usual = rows.find(p => p.usual_position === 'Yes') || rows[0];
     return h('div', { class: 'dcard pcard' }, h('b', { class: 'pname' }, usual.body_type), h('span', { class: 'psize' }, `${usual.example_size} · usually sleeps on the ${usual.sleep_position.toLowerCase()}`),
-    rows.map(pre => [h('b', { class: 'ppos' }, pre.sleep_position + ' sleeper'), [['Top layer', 0], ['Support', 3]].map(([label, from]) => { const ss = [0, 1, 2].map(j => [BY_ID[presetId(pre, from + j)], stat(BY_ID[presetId(pre, from + j)])]), ok = ss.filter(x => x[1].conf === 'valid').length;
-      return h('div', { class: 'pline' }, h('em', null, label),
-        h('div', { class: 'pchips' }, ss.map(([r, s]) => h('span', { class: s.n ? 'f' + (s.team + (r.sup ? 1 : 0)) : 'fx' }, h('i', null, r.zone), s.n ? feelName(r, s.team) : r.current_value || '–'))),
-        h('span', { class: 'pill ' + (ok === 3 ? 'strong' : '') }, ok === 3 ? 'Confirmed' : ss.some(x => x[1].n) ? `${ok} of 3` : 'Draft')); })])); });
+    rows.map(pre => { const zs = ZONES.map((zn, z) => [BY_ID[presetId(pre, z)], stat(BY_ID[presetId(pre, z)])]), ok = zs.filter(x => x[1].conf === 'valid').length, any = zs.some(x => x[1].n);
+      return [h('b', { class: 'ppos' }, pre.sleep_position + ' sleeper'), ['Top layer', 'Support'].map((label, L) => h('div', { class: 'pline' }, h('em', null, label),
+        h('div', { class: 'pchips' }, zs.map(([r, s]) => h('span', { class: s.n ? 'f' + (s.team[L] + L) : 'fx' }, h('i', null, ZONE_NAME[r.zone]), s.n ? LAYERS[L][s.team[L]] : r.draft[L] || '–'))),
+        L ? null : h('span', { class: 'pill ' + (ok === 3 ? 'strong' : '') }, ok === 3 ? 'Confirmed' : any ? `${ok} of 3` : 'Draft')))]; })); });
   $('presets').replaceChildren(...(S.showP ? pcards : pcards.slice(0, 4)));
   $('presets-more').hidden = !!S.showP;
   $('chips').replaceChildren(...Object.keys(FILTERS).map(f => h('button', { type: 'button', 'aria-pressed': S.filter === f ? 'true' : 'false', onclick: () => { S.filter = f; S.showN = 5; results(); } }, f)));
@@ -753,10 +762,10 @@ function exportRows() {
     const s = stat(r), row = COLS.map(c => r[c] == null ? '' : r[c]);
     if (s.n) {
       const flipped = r.kind === 'feel' && r.status === 'Built' && !r.fixed && s.team < 0;
-      row[10] = s.team == null ? '' : r.kind === 'pick' ? feelName(r, s.team) : r.kind === 'tune' ? (s.net ? parseFloat(s.team.toFixed(4)) : '') : parseFloat(s.team.toFixed(r.status === 'Proposed' ? 1 : 3));
+      row[10] = s.team == null ? '' : r.kind === 'pair' ? teamText(r, s) : r.kind === 'tune' ? (s.net ? parseFloat(s.team.toFixed(4)) : '') : parseFloat(s.team.toFixed(r.status === 'Proposed' ? 1 : 3));
       const notes = s.vs.filter(v => v.n).map(v => `${v.name || 'Someone'}: ${v.n}`).join(' | ');
       const fin = s.final ? `FINAL CALL by ${s.final.by}. ` : '';
-      const verdict = fin + (r.kind === 'pick' ? feelName(r, s.team) + '. ' : s.keep != null ? (s.keep ? 'Keep. ' : 'Drop. ') : r.kind === 'tune' && !s.net ? 'Keep current value. ' : flipped ? 'Team says the OPPOSITE direction (negative weight). ' : '');
+      const verdict = fin + (r.kind === 'pair' ? teamText(r, s) + '. ' : s.keep != null ? (s.keep ? 'Keep. ' : 'Drop. ') : r.kind === 'tune' && !s.net ? 'Keep current value. ' : flipped ? 'Team says the OPPOSITE direction (negative weight). ' : '');
       row[11] = `${verdict}Team game: ${CONF[s.conf].toLowerCase()}, ${s.n} answers (${breakdown(r, s)}), agreement ${pc(s.agree)}%.${notes ? ' Notes: ' + notes : ''}`;
     }
     return row;
@@ -764,15 +773,16 @@ function exportRows() {
 }
 function voteRows() {
   const head = ['rule_id', 'status', 'question_type', 'answers', 'breakdown', 'agreement_pct', 'state', 'draft_value', 'team_value', 'unit'];
-  const type = { pick: 'body type: pick a firmness', feel: 'sleeper: softer, same or firmer', pull: 'sleeper: should it count', tune: 'turn down or up', agree: 'keep or drop' };
-  return [head, ...RULES.map(r => { const s = stat(r); return [r.rule_id, r.status, type[r.kind], s.n, breakdown(r, s), s.n ? pc(s.agree) : '', CONF[s.conf], r.current_value == null ? '' : r.current_value, s.team == null ? (s.keep == null ? '' : s.keep ? 'keep' : 'drop') : r.kind === 'pick' ? feelName(r, s.team) : parseFloat(Number(s.team).toFixed(4)), r.status === 'Proposed' ? 'strength 0 to 3' : r.unit]; })];
+  const type = { pair: 'body type: top layer and support for one zone', feel: 'sleeper: softer, same or firmer', pull: 'sleeper: should it count', tune: 'turn down or up', agree: 'keep or drop' };
+  return [head, ...RULES.map(r => { const s = stat(r); return [r.rule_id, r.status, type[r.kind], s.n, breakdown(r, s), s.n ? pc(s.agree) : '', CONF[s.conf], r.current_value == null ? '' : r.current_value, s.team == null ? (s.keep == null ? '' : s.keep ? 'keep' : 'drop') : r.kind === 'pair' ? teamText(r, s) : parseFloat(Number(s.team).toFixed(4)), r.status === 'Proposed' ? 'strength 0 to 3' : r.unit]; })];
 }
 function presetRows() {
-  const cols = ['preset_id', 'body_type', 'sleep_position', 'usual_position', 'example_size', ...PARTS.map(x => x[1]), 'pillow'];
-  const out = [[...cols, ...PARTS.map(x => 'team_' + x[1]), 'team_notes']];
-  PRESETS.forEach(pre => { const ss = PARTS.map((x, k) => stat(BY_ID[presetId(pre, k)]));
-    out.push([...cols.map(c => pre[c] == null ? '' : pre[c]), ...ss.map((s, k) => s.n ? feelName(BY_ID[presetId(pre, k)], s.team) : ''),
-      `Team game: ${ss.reduce((t, s) => t + s.n, 0)} answers, ${ss.filter(s => s.conf === 'valid').length} of 6 parts confirmed.`]); });
+  const parts = ['comfort', 'support'].flatMap(l => ZONES.map(z => `${l}_${z[2]}`));
+  const cols = ['preset_id', 'body_type', 'sleep_position', 'usual_position', 'example_size', ...parts, 'pillow'];
+  const out = [[...cols, ...parts.map(x => 'team_' + x), 'team_notes']];
+  PRESETS.forEach(pre => { const zs = ZONES.map((zn, z) => stat(BY_ID[presetId(pre, z)]));
+    out.push([...cols.map(c => pre[c] == null ? '' : pre[c]), ...[0, 1].flatMap(L => zs.map(s => s.n ? LAYERS[L][s.team[L]] : '')),
+      `Team game: ${zs.reduce((t, s) => t + s.n, 0)} answers, ${zs.filter(s => s.conf === 'valid').length} of 3 zones confirmed.`]); });
   return out;
 }
 const csvSafe = v => { let t = String(v); if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
