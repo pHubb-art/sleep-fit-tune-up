@@ -1,9 +1,14 @@
 const RULES = __RULES__;
-/* proposed rules added from Patrick's feedback (2026-11-26): a sore neck is usually the pillow, or too firm under the shoulders */
-const SRC2 = 'Not in the built logic. Proposed by Patrick in the team game, 2026-11-26.';
-RULES.push({ rule_id: 'NEW-39', status: 'Proposed', chapter: 'Shoulders and neck', question: 'Where do you wake up sore?', answer: 'Neck', zone: 'Shoulders', layer: 'Comfort', effect: 'Softer', current_value: null, unit: 'to be weighted', team_weight: null, team_notes: null, plain_explanation: 'A sore neck often means the shoulder cannot sink in enough, so the neck bends.', source: SRC2 },
-  { rule_id: 'NEW-40', status: 'Proposed', chapter: 'Shoulders and neck', question: 'Where do you wake up sore?', answer: 'Neck', zone: 'Head', layer: 'Pillow', effect: 'Check the pillow height before changing the bed', current_value: null, unit: 'to be weighted', team_weight: null, team_notes: null, plain_explanation: 'A sore neck is usually a pillow problem first.', source: SRC2 });
-const COLS = ['rule_id','status','chapter','question','answer','zone','layer','effect','current_value','unit','team_weight','team_notes','plain_explanation','source'];
+/* ---------- body type presets: the ten presets from the rule table's "Body type presets" sheet, six parts each ---------- */
+const PRESETS = __PRESETS__;
+const COMFORT = ['Plush', 'Medium', 'Firm'], SUPPORT = ['Medium', 'Firm', 'Extra Firm'];
+/* [id suffix, sheet column, zone, is support] */
+const PARTS = [['CS', 'comfort_shoulders', 'Shoulders', 0], ['CH', 'comfort_hips', 'Hips', 0], ['CL', 'comfort_legs', 'Legs', 0], ['SS', 'support_shoulders', 'Shoulders', 1], ['SH', 'support_hips', 'Hips', 1], ['SL', 'support_legs', 'Legs', 1]];
+const presetId = (pre, k) => `${pre.preset_id}-${PARTS[k][0]}`;
+PRESETS.forEach(pre => PARTS.forEach((pt, k) => RULES.push({ rule_id: presetId(pre, k), status: 'Preset', chapter: 'Body types', question: `${pre.body_type} (${pre.example_size})`, answer: `Sleeps on the ${pre.sleep_position.toLowerCase()}`, zone: pt[2], layer: pt[3] ? 'Support' : 'Comfort', effect: 'Set the firmness', current_value: pre[pt[1]], unit: 'feel', team_weight: null, team_notes: null, plain_explanation: 'The team sets the starting firmness for this body type.', source: 'Body type presets sheet. Set in the team game.', review_flag: null, pre, part: k, sup: !!pt[3], opts: pt[3] ? SUPPORT : COMFORT })));
+const feelName = (r, x) => r.opts[x];
+
+const COLS = ['rule_id','status','chapter','question','answer','zone','layer','effect','current_value','unit','team_weight','team_notes','plain_explanation','source','review_flag'];
 const ROUND = 20;
 const GENERIC = new Set(['Any', 'Everyone', 'Both', 'Both true']);
 const STARTERS = ['POS-SIDE-01', 'SOR-SHO-01', 'NEW-24'];
@@ -28,7 +33,8 @@ const P = {
   'NEW-08': tell('says the bed at home sags like a hammock'), 'NEW-09': tell('has a gap under the lower back when lying flat'), 'NEW-10': tell('feels pressure at the heels or knees'), 'NEW-11': tell('has restless legs'),
   'NEW-13': tell('likes to sink into a bed'), 'NEW-14': tell('likes to float on top of a bed'), 'NEW-15': tell('likes a slow hug from a bed'), 'NEW-16': tell('likes a quick bounce from a bed'), 'NEW-17': tell('likes something between a slow hug and a quick bounce'),
   'NEW-18': tell('says the bed at home is too soft'), 'NEW-19': tell('says the bed at home is too firm'), 'NEW-20': tell('wants the very top to feel very plush'), 'NEW-21': tell('sleeps hot'), 'NEW-22': tell('sleeps cold'),
-  'NEW-23': tell('says natural materials are very important'), 'NEW-26': tell('gets woken up by a partner\u2019s movement'), 'NEW-33': tell('says cooling and pressure relief are very important'), 'NEW-39': sore('a sore neck')
+  'NEW-23': tell('says natural materials are very important'), 'NEW-26': tell('gets woken up by a partner\u2019s movement'), 'NEW-33': tell('says cooling and pressure relief are very important'), 'NEW-39': tell('carries most of their weight in the hips'), 'NEW-40': tell('carries most of their weight around the middle'), 'NEW-41': tell('carries most of their weight in the shoulders and chest'),
+  'NEW-44': sore('a sore neck'), 'NEW-45': sore('sore hips and pressure points')
 };
 /* yes or no rules, told as a sleeper: [what we know, the question] */
 const AQ = {
@@ -44,9 +50,10 @@ const AQ = {
   'NEW-28': [w => `${w} is heavyset and wants a soft top.`, 'Should the bed get a second comfort layer, so it is soft on top without losing support?'],
   'NEW-32': [w => `${w} has no preference for what holds the bed up.`, 'Should pocketed coils be the default?'],
   'NEW-34': [w => `${w} wants natural and performance, both.`, 'Should the bed be pocketed coils, latex first, with memory foam on top?'],
-  'NEW-40': [w => `${w} wakes up with a sore neck.`, 'Before changing the bed, should we check the pillow height first?']
+  'NEW-43': [w => `${w} wakes up with a sore neck.`, 'Before changing the bed, should we check the pillow height first?'],
+  'NEW-46': [w => `${w} wakes up with sore hips and pressure points.`, 'Should the bed get a second comfort layer, for more padding there?']
 };
-const AGREE_NEW = new Set(['NEW-40','NEW-01','NEW-07','NEW-12','NEW-24','NEW-25','NEW-27','NEW-28','NEW-29','NEW-30','NEW-31','NEW-32','NEW-34','NEW-35','NEW-36','NEW-37','NEW-38']);
+const AGREE_NEW = new Set(['NEW-43','NEW-46','NEW-01','NEW-07','NEW-12','NEW-24','NEW-25','NEW-27','NEW-28','NEW-29','NEW-30','NEW-31','NEW-32','NEW-34','NEW-35','NEW-36','NEW-37','NEW-38']);
 RULES.forEach((r, i) => {
   const num = typeof r.current_value === 'number' && r.current_value !== 0, built = r.status === 'Built';
   r.dir = /soft/i.test(r.effect) ? 'softer' : 'firmer';
@@ -59,11 +66,13 @@ RULES.forEach((r, i) => {
   r.mult = r.unit.startsWith('score points across') ? 2 : 1;      /* asked against an average sleeper = half the range */
   r.per = r.unit.startsWith('score points per BMI') ? 10 : 1;     /* asked for a sleeper ten BMI points heavier */
 });
+RULES.forEach(r => { if (r.pre) r.kind = 'pick'; });
 const BY_ID = Object.fromEntries(RULES.map(r => [r.rule_id, r]));
 /* the technical numbers (load multipliers, penalties, tolerances) are not gut calls, so the game does not ask them */
 /* construction is not up for a vote: the game assumes the top model (three zones a side, two sides), so the standard build rules are not asked */
 const ASSUMED = new Set(['NEW-29', 'NEW-30', 'NEW-31', 'NEW-35', 'NEW-36', 'NEW-37', 'NEW-38']);
-const TECH = new Set(['POS-BACK-00', 'WGT-BMI-07', 'WGT-QCK-02', ...ASSUMED]);
+/* NEW-42 (weight carried evenly, no change) is the baseline, so there is nothing to ask */
+const TECH = new Set(['POS-BACK-00', 'WGT-BMI-07', 'WGT-QCK-02', 'NEW-42', ...ASSUMED]);
 /* alignment rules are engine numbers, so they are asked as a plain judgment: yes or no, then how much.
    The team's strength (0 to 3) converts to the rule's own unit: zero + per * strength. Strength 2 is today's value. */
 const ALIGN_SIZES = [['A little', '', 0, 1], ['Clearly', '', 0, 2], ['A lot', '', 0, 3]];
@@ -96,17 +105,27 @@ function scaled(r, f) { const base = r.unit.startsWith('times') ? 1 : 0; return 
 function cleanVote(r, a) {
   if (!a || typeof a !== 'object') return null;
   const sz = n => Number.isInteger(a.s) && a.s >= 0 && a.s < n;
+  if (r.kind === 'pick') return ['f0', 'f1', 'f2'].includes(a.c) ? a : null;
   if (r.kind === 'tune') return ['less', 'right', 'more'].includes(a.c) ? a : null;
   if (r.kind === 'agree') return ['keep', 'drop'].includes(a.c) ? a : null;
   if (r.kind === 'pull') return a.c === 'no' || (a.c === 'yes' && sz(3)) ? a : null;
   return a.c === 'same' || (['softer', 'firmer'].includes(a.c) && (r.fixed || sz(4))) ? a : null;
 }
+/* one person = one name. The same name on another phone or on another day is the same player. */
+const norm = n => String(n || '').trim().toLowerCase();
+const myKey = () => norm(S.name) || S.uid;
+/* coming back under a name that already has answers: pick them up, so nothing is asked twice and the credit carries on */
+function adopt() {
+  const k = norm(S.name); if (!k) return;
+  for (const uid in S.team) { const p = S.team[uid]; if (uid === S.uid || norm(p.name) !== k) continue;
+    for (const id in (p.a || {})) { const a = p.a[id], m = S.mine[id]; if (a && typeof a === 'object' && (!m || (a.t || 0) > (m.t || 0))) S.mine[id] = a; } }
+}
 function votesFor(r) {
   const out = [];
   const seen = {};
   for (const uid in S.team) { const p = S.team[uid]; const a = cleanVote(r, (p.a || {})[r.rule_id]); if (!a) continue;
-    const v = { uid, name: p.name, c: a.c, s: a.s, t: typeof a.t === 'number' ? a.t : 0, n: typeof a.n === 'string' ? a.n.slice(0, 300) : '' };
-    const key = String(p.name || '').trim().toLowerCase() || uid, old = seen[key];
+    const v = { uid, name: p.name, c: a.c, s: a.s, k: Number.isInteger(a.k) && a.k > 0 ? Math.min(3, a.k) : 0, t: typeof a.t === 'number' ? a.t : 0, n: typeof a.n === 'string' ? a.n.slice(0, 300) : '' };
+    const key = norm(p.name) || uid, old = seen[key]; v.key = key;
     if (!old) { seen[key] = v; out.push(v); } else if (v.t > old.t) { out[out.indexOf(old)] = v; seen[key] = v; } }
   return out;
 }
@@ -117,13 +136,14 @@ function worth(r, v) {
   return v.c === 'same' ? 0 : (v.c === r.dir ? 1 : -1) * FEEL_SIZES[v.s][2];
 }
 function stat(r, exceptUid) {
-  const vs = votesFor(r).filter(v => v.uid !== exceptUid), n = vs.length;
+  const mk = exceptUid ? myKey() : null, vs = votesFor(r).filter(v => v.uid !== exceptUid && v.key !== mk), n = vs.length;
   const s = { n, vs, team: null, agree: 0, conf: 'none', c: {}, top: null, net: 0, keep: null };
   if (!n) return s;
-  const c = { tune: { less: 0, right: 0, more: 0 }, agree: { keep: 0, drop: 0 }, pull: { yes: 0, no: 0 }, feel: { softer: 0, same: 0, firmer: 0 } }[r.kind];
+  const c = { tune: { less: 0, right: 0, more: 0 }, agree: { keep: 0, drop: 0 }, pull: { yes: 0, no: 0 }, feel: { softer: 0, same: 0, firmer: 0 }, pick: { f0: 0, f1: 0, f2: 0 } }[r.kind];
   vs.forEach(v => c[v.c]++); s.c = c;
   s.top = Object.keys(c).sort((a, b) => c[b] - c[a])[0]; s.agree = c[s.top] / n;
   if (r.kind === 'tune') { s.net = (c.more - c.less) / n; s.team = scaled(r, 1 + 0.5 * s.net); }
+  else if (r.kind === 'pick') s.team = Math.round(med(vs.map(v => +v.c[1])));
   else if (r.kind === 'agree') s.keep = c.keep >= c.drop;
   else if (r.kind === 'feel' && r.fixed) s.keep = c[r.dir] >= n / 2;
   else { const mid = med(vs.map(v => worth(r, v))); s.team = r.al ? r.al.zero + r.al.per * mid : (r.kind === 'feel' && r.status === 'Built') ? mid * r.step * r.mult / r.per : mid; }
@@ -135,6 +155,7 @@ const CONF = { none: 'No answers', thin: 'Answered', valid: 'Validated', split: 
 const strengthWords = m => m < 0.5 ? 'ignore it' : m < 1.5 ? 'a nudge' : m < 2.5 ? 'a full step' : 'outranks the body answers';
 function teamText(r, s) {
   if (!s.n) return '–';
+  if (r.kind === 'pick') return feelName(r, s.team);
   if (s.keep != null) return s.keep ? 'Keep' : 'Drop';
   if (r.kind === 'tune') { const d = Math.round(s.net * 50); return `${fmt(s.team)}${d ? ` (${d > 0 ? '+' : ''}${d}%)` : ' (no change)'}`; }
   if (r.al) { const m = (s.team - r.al.zero) / r.al.per; return `${fmt(s.team)} (${m < 0.5 ? 'no' : m < 1.5 ? 'a little' : m < 2.5 ? 'clearly' : 'a lot'})`; }
@@ -143,6 +164,7 @@ function teamText(r, s) {
   return Math.abs(s.team) < 0.0005 ? '0 (no change)' : `${s.team < 0 ? opp : r.dir} by ${fmt(Math.abs(s.team))}`;
 }
 function draftText(r) {
+  if (r.kind === 'pick') return r.current_value || 'No preset yet';
   if (r.kind === 'tune' || r.al) return fmt(r.current_value);
   if (r.status === 'Proposed') return r.kind === 'agree' ? 'Proposed rule' : 'No weight yet';
   if (r.kind === 'agree' || r.fixed) return r.kind === 'agree' ? 'Fixed rule' : r.effect;
@@ -150,6 +172,7 @@ function draftText(r) {
 }
 function breakdown(r, s) {
   if (!s.n) return 'No answers yet';
+  if (r.kind === 'pick') return r.opts.map((o, x) => `${s.c['f' + x]} ${o.toLowerCase()}`).join(' · ');
   const c = s.c;
   if (r.kind === 'tune') return `${c.less} down · ${c.right} right · ${c.more} up`;
   if (r.kind === 'agree') return `${c.keep} keep · ${c.drop} drop`;
@@ -157,9 +180,9 @@ function breakdown(r, s) {
   return `${c.softer} softer · ${c.same} same · ${c.firmer} firmer`;
 }
 function scores() {
-  const pts = {}, cnt = {};
-  for (const r of RULES) votesFor(r).sort((a, b) => a.t - b.t).forEach((v, i) => { pts[v.uid] = (pts[v.uid] || 0) + (i === 0 ? 15 : i < 3 ? 12 : 10) + (v.n ? 2 : 0); cnt[v.uid] = (cnt[v.uid] || 0) + 1; });
-  return Object.keys(pts).map(uid => ({ uid, name: (S.team[uid] || {}).name || 'Someone', pts: pts[uid], n: cnt[uid] })).sort((a, b) => b.pts - a.pts);
+  const pts = {}, cnt = {}, nm = {}, mk = myKey();
+  for (const r of RULES) votesFor(r).sort((a, b) => a.t - b.t).forEach((v, i) => { pts[v.key] = (pts[v.key] || 0) + (i === 0 ? 15 : i < 3 ? 12 : 10) + (v.n ? 2 : 0) + v.k * 5; cnt[v.key] = (cnt[v.key] || 0) + 1; nm[v.key] = v.name; });
+  return Object.keys(pts).map(uid => ({ uid, me: uid === mk, name: nm[uid] || 'Someone', pts: pts[uid], n: cnt[uid] })).sort((a, b) => b.pts - a.pts);
 }
 function progress() {
   let ans = 0, val = 0, split = 0, total = 0, credit = 0;
@@ -173,7 +196,8 @@ function progress() {
 function pick() {
   let pool = PLAY.filter(r => !S.mine[r.rule_id] && !S.skipped.has(r.rule_id)), again = false;
   if (!pool.length) { pool = PLAY.filter(r => S.mine[r.rule_id] && !S.revisited.has(r.rule_id) && stat(r).conf === 'split'); again = true; }
-  if (!pool.length && S.lap) { pool = PLAY.filter(r => !S.relap.has(r.rule_id)); if (pool.length) { const r = pool[Math.floor(Math.random() * pool.length)]; return { r, tag: 'Second pass', again: true, lap: true }; } S.lap = false; }
+  if (!pool.length && PLAY.some(r => S.mine[r.rule_id])) { pool = PLAY.filter(r => S.mine[r.rule_id] && !S.relap.has(r.rule_id)); if (!pool.length) { S.relap.clear(); S.skipped.clear(); pool = PLAY.filter(r => S.mine[r.rule_id]); }
+    const lo = Math.min(...pool.map(r => (S.mine[r.rule_id].k || 0))), few = pool.filter(r => (S.mine[r.rule_id].k || 0) === lo), r = few[Math.floor(Math.random() * few.length)]; return { r, tag: 'Asked another way', again: true, lap: true }; }
   if (!pool.length) return null;
   const done = PLAY.filter(r => S.mine[r.rule_id]).length;
   if (!again && done < 3) {
@@ -301,6 +325,9 @@ function progressLine(p) {
 function introStats() {
   const box = $('intro-stats'); if (!box) return;
   const sc = scores(), p = S.mode === 'loading' ? null : progress(), lead = sc[0];
+  const bn = $('back-names');
+  if (bn) { const names = S.name && !S.nameTry ? [] : sc.map(x => x.name).filter(n => n && n !== 'Someone').slice(0, 14); bn.hidden = !names.length;
+    bn.replaceChildren(h('span', null, 'Coming back? Tap your name'), h('div', { class: 'chips' }, names.map(n => h('button', { type: 'button', onclick: () => S.pickName(n) }, n)))); }
   const t = (label, big, sub, cls) => h('div', { class: 'tile istat ' + (cls || '') }, h('span', { class: 'lab' }, label), h('b', null, big), h('span', null, sub));
   box.replaceChildren(
     t('Current leader', lead ? lead.name : 'Nobody yet', lead ? `${lead.pts} points` : 'The top spot is open', 'leadt'),
@@ -313,7 +340,7 @@ function pulse() {
   $('cnt').firstChild.nodeValue = String(S.phase === 'intro' ? 0 : full ? ROUND : inRound + (S.phase === 'q' ? 1 : 0));
   const filled = S.phase === 'intro' ? 0 : full ? ROUND : inRound;
   [...$('pips').children].forEach((e, i) => e.classList.toggle('on', i < filled));
-  const me = S.uid && scores().find(x => x.uid === S.uid);
+  const me = S.uid && scores().find(x => x.me);
   $('rnd').textContent = `Round ${Math.floor((S.session - (full ? 1 : 0)) / ROUND) + 1}${me ? ` · ${me.pts} points` : ''}`;
   if (S.mode === 'loading') return;
   const p = progress();
@@ -395,8 +422,14 @@ function intro() {
   S.phase = 'intro';
   const done = PLAY.filter(r => S.mine[r.rule_id]).length, back = !!S.name && done > 0;
   const inp = h('input', { class: 'field', id: 'player-name', type: 'text', maxlength: '24', placeholder: 'Your first name', autocomplete: 'given-name', 'aria-label': 'Your first name', value: S.name || '' });
-  const go = () => { const v = inp.value.trim().slice(0, 24); if (!v) { inp.focus(); return; } S.name = v; sfx('pick'); save(); next(); };
+  const taken = v => Object.keys(S.team).some(uid => uid !== S.uid && norm(S.team[uid].name) === norm(v));
+  /* a name can only be typed once. Coming back means tapping it in the list; a new player needs a name nobody has. */
+  const go = fromList => { const v = inp.value.trim().slice(0, 24); if (!v) { inp.focus(); return; }
+    if (fromList !== true && norm(v) !== norm(S.name) && taken(v)) { const m = $('name-msg'); m.textContent = `${v} is already playing. If that is you, tap your name below. If not, add something, like a last initial.`; m.hidden = false; S.nameTry = v; introStats(); inp.focus(); inp.select(); return; }
+    S.name = v; adopt(); sfx('pick'); save(); next(); };
+  S.pickName = n => { inp.value = n; go(true); };
   inp.addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+  S.nameTry = null;
   const chip = t => h('span', null, t);
   $('v-play').classList.add('is-intro');
   show(h('div', { class: 'qcard hero-card' },
@@ -404,7 +437,9 @@ function intro() {
         h('p', { class: 'eyebrow' }, 'Sleep Fit Tune-Up'),
         h('h1', { class: 'big xl' }, back ? `Welcome back, ${S.name}.` : 'Fit the bed to the sleeper.'),
         h('p', { class: 'lead' }, back ? `${done} of ${PLAY.length} answered. Pick up where the team needs you.` : 'You meet a sleeper. You say softer, firmer or no change. 20 questions a round.'),
-        h('div', { class: 'row' }, inp, h('button', { class: 'btn', type: 'button', onclick: go }, back ? 'Keep going' : 'Start'))),
+        h('div', { class: 'row' }, inp, h('button', { class: 'btn', type: 'button', onclick: () => go() }, back ? 'Keep going' : 'Start')),
+        h('p', { class: 'name-msg', id: 'name-msg', role: 'alert', hidden: true }),
+        h('div', { class: 'back-names', id: 'back-names', hidden: true })),
       h('div', { class: 'teaser', 'aria-hidden': 'true' },
         h('div', { class: 'tz back' }, h('b', null, 'Luis wakes up with a sore neck.'), h('div', { class: 't3' }, chip('Yes'), chip('No'))),
         h('div', { class: 'tz front' }, h('b', null, 'Sam sleeps on the side.'), h('em', null, 'The top layer under Sam\u2019s shoulders should be'), h('div', { class: 't3 cyc' }, chip('Softer'), chip('No change'), chip('Firmer')), h('strong', { class: 'plus' }, '+15')))),
@@ -428,13 +463,15 @@ const whole = r => ['All zones', 'Whole side', 'Whole bed'].includes(r.zone);
 function placeWords(r) {
   const who = r.who + '\u2019s', support = r.layer === 'Support', both = r.layer.startsWith('Comfort and s');
   if (whole(r)) return both ? `${who} whole side of the bed` : `${support ? 'the support' : 'the top layer'} across ${who} whole side`;
-  return `${support ? 'the support' : 'the top layer'} under ${who} ${r.zone.toLowerCase()}`;
+  return `${both ? 'the bed' : support ? 'the support' : 'the top layer'} under ${who} ${r.zone.toLowerCase()}`;
 }
 const layerHint = r => r.layer === 'Support' ? 'The support is the coils or core underneath.' : r.layer.startsWith('Comfort and s') ? 'Top layer and support together.' : 'The top layer is the comfort layer you feel first.';
 const lower1 = t => t.charAt(0).toLowerCase() + t.slice(1);
 function next() {
   const p = pick();
   if (!p) return allDone();
+  const seen = ls.get('tb-seen') || {}; p.va = seen[p.r.rule_id] || 0;
+  p.r.who = NAMES[(NAMES.indexOf(p.r.who) + 1 + Math.floor(Math.random() * (NAMES.length - 1))) % NAMES.length];
   S.phase = 'q'; S.cur = p; p.pend = null; $('v-play').classList.remove('is-intro');
   renderQ(); pulse(); window.scrollTo({ top: 0 });
 }
@@ -445,14 +482,27 @@ function renderQ() {
   const choose = c => () => { if (S.phase !== 'q') return; S.cur.pend = c; sfx('tap'); buzz(8); renderQ(); const f = panel.querySelector('.quad .opt, .sizes .opt'); if (f) f.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); };
   const sizes = (list, cls) => h('div', { class: cls + ' sizes' }, list.map((z, i) => opt(i, z[0], z[1], () => answer(S.cur.pend, i), lock && mineV.s === i)));
   let top, ask, sub = null, body, mid = null;
+  const va = S.cur.va || 0;
+  if (r.kind === 'pick') {
+    const pre = r.pre, who = r.who, pos = pre.sleep_position.toLowerCase(), size = pre.example_size, bt = pre.body_type, low = bt[0].toLowerCase() + bt.slice(1);
+    const part = (r.sup ? 'the coils under ' : 'the top layer under ') + `${who}’s ${r.zone.toLowerCase()}`, Part = part[0].toUpperCase() + part.slice(1);
+    top = [[h('h1', { class: 'big sm' }, `${who} sleeps on the ${pos}.`), h('p', { class: 'fact' }, `${bt} · ${size}`)],
+      [h('p', { class: 'eyebrow' }, `Meet ${who} · ${size}`), h('h1', { class: 'big sm' }, `${bt}. A ${pos} sleeper.`)],
+      [h('h1', { class: 'big sm' }, `Picture ${who}: ${low}.`), h('p', { class: 'fact' }, `Sleeps on the ${pos} · ${size}`)]][va % 3];
+    ask = [`How firm would you make ${part}?`, `What would you pick for ${part}?`, `${Part} should be`][(va + (va > 2 ? 1 : 0)) % 3];
+    sub = r.sup ? 'The coils are the support underneath.' : 'The top layer is the comfort layer you feel first.';
+    body = h('div', { class: 'trio' }, r.opts.map((f, x) => opt('f' + x, f, '', () => answer('f' + x), picked === 'f' + x)));
+  } else
   if (r.kind === 'feel' || r.kind === 'pull') {
     const preset = r.p, sized = lock ? mineV.s != null : (pend && pend !== 'same' && pend !== 'no' && !r.fixed);
     top = preset
-      ? [h('h1', { class: 'big sm' }, `${r.who} ${preset[1]}.`), h('p', { class: 'kicker' }, 'Otherwise an average sleeper.')]
+      ? [[h('h1', { class: 'big sm' }, `${r.who} ${preset[1]}.`), h('p', { class: 'kicker' }, 'Otherwise an average sleeper.')],
+         [h('p', { class: 'eyebrow' }, `Meet ${r.who}`), h('h1', { class: 'big sm' }, `${r.who} ${preset[1]}.`), h('p', { class: 'kicker' }, 'Everything else about them is average.')],
+         [h('h1', { class: 'big sm' }, `Picture this: ${r.who} ${preset[1]}.`), h('p', { class: 'kicker' }, 'Average in every other way.')]][va % 3]
       : r.al ? [h('p', { class: 'kicker' }, 'For every sleeper'), h('h1', { class: 'big sm' }, r.al.head)]
       : [h('p', { class: 'kicker' }, `We ask ${r.who}:`), h('h1', { class: 'big sm' }, r.question), h('p', { class: 'ansline' }, `${r.who} says: `, h('b', null, `\u201C${r.answer}\u201D`))];
     if (r.kind === 'feel') {
-      ask = `What would you do with ${placeWords(r)}?`;
+      ask = [`What would you do with ${placeWords(r)}?`, `How would you change ${placeWords(r)}?`, `Would you make ${placeWords(r)} softer or firmer?`][(va + (va > 2 ? 1 : 0)) % 3];
       sub = layerHint(r);
       const d = c => r.fixed ? () => answer(c) : c === 'same' ? () => answer('same') : choose(c);
       body = [h('div', { class: 'trio' }, opt('softer', 'Softer', '', d('softer'), picked === 'softer'), opt('same', 'No change', '', d('same'), picked === 'same'), opt('firmer', 'Firmer', '', d('firmer'), picked === 'firmer')),
@@ -484,25 +534,28 @@ function renderQ() {
 function revealBox(r) {
   const mineV = S.mine[r.rule_id], others = stat(r, S.uid), all = stat(r);
   const same = others.vs.filter(v => v.c === mineV.c).length;
-  const head = S.cur.redo ? (S.cur.redo === 'same' ? 'Consistent. Same as your first answer.' : 'You changed your answer. The new one replaces the old.') : S.cur.justValid ? `Validated. You locked it in. +${S.cur.pts}` : !others.n ? 'First answer. +15' : same === others.n ? (others.n === 1 ? 'Your teammate said the same.' : `All ${others.n} teammates said the same.`) : same === 0 ? `You stand alone. None of ${others.n} agreed.` : `${same} of ${others.n} teammates said the same.`;
+  const head = S.cur.redo ? (S.cur.redo === 'same' ? (mineV.k ? 'Consistent with last time. +5' : 'Consistent with last time.') : 'You changed your mind. Your new answer counts.') : S.cur.justValid ? `Settled. You locked it in. +${S.cur.pts}` : !others.n ? 'First answer. +15' : same === others.n ? (others.n === 1 ? 'Your teammate said the same.' : `All ${others.n} teammates said the same.`) : same === 0 ? `You stand alone. None of ${others.n} agreed.` : `${same} of ${others.n} teammates said the same.`;
   const hasDraft = r.kind === 'feel' && r.status === 'Built' && !r.fixed;
   const now = all.keep != null ? `Team: ${breakdown(r, all)}` : `Team: ${teamText(r, all)}` + (hasDraft ? ` · draft: ${fmt(r.current_value)}` : '');
-  const status = all.conf === 'valid' ? 'Validated.' : all.conf === 'split' ? 'No clear winner yet, so the game keeps asking.' : 'Needs more answers to validate.';
+  const status = all.conf === 'valid' ? 'The team agrees. This one is settled.' : all.conf === 'split' ? 'The team is divided on this one, so it will keep coming up.' : 'More teammates need to weigh in before it is settled.';
   const note = h('input', { class: 'field', id: 'note-' + r.rule_id, type: 'text', maxlength: '200', placeholder: 'Your note for the team', 'aria-label': 'Note for the team', value: mineV.n || '', hidden: !mineV.n });
   const add = h('button', { class: 'link q', type: 'button', hidden: !!mineV.n, onclick: () => { note.hidden = false; add.hidden = true; note.focus(); } }, 'Add a note (+2)');
   const go = () => { const t = note.value.trim(); if (t !== (mineV.n || '')) { mineV.n = t; save(); } S.session % ROUND === 0 ? roundEnd() : next(); };
   note.addEventListener('keydown', e => { if (e.key === 'Enter') { e.stopPropagation(); go(); } });
-  return h('div', { class: 'reveal', role: 'status' }, h('h3', null, head), h('p', null, h('b', null, now), h('br'), status), h('div', { class: 'row' }, note, h('button', { class: 'btn', type: 'button', id: 'next-btn', onclick: go }, 'Next')), add);
+  return h('div', { class: 'reveal', role: 'status' }, h('h3', null, head), h('p', null, status), h('div', { class: 'row' }, note, h('button', { class: 'btn', type: 'button', id: 'next-btn', onclick: go }, 'Next')), add);
 }
-function answer(c, s) {
+function answer(c, s, v) {
   if (S.phase !== 'q') return;
   const r = S.cur.r, rec = { c, t: Date.now() };
   if (s != null) rec.s = s;
+  if (v) rec.v = v.slice();
   if (!cleanVote(r, rec)) return;
   if (S.cur.again) S.revisited.add(r.rule_id);
   if (S.cur.lap) S.relap.add(r.rule_id);
-  const was = S.mine[r.rule_id]; S.cur.redo = was ? (was.c === c && (was.s == null ? null : was.s) === (s == null ? null : s) ? 'same' : 'changed') : null;
+  const was = S.mine[r.rule_id]; S.cur.redo = was ? (was.c === c && (was.s == null ? null : was.s) === (s == null ? null : s) && String(was.v || '') === String(v || '') ? 'same' : 'changed') : null;
   if (was && was.n) rec.n = was.n;
+  { const seen = ls.get('tb-seen') || {}; seen[r.rule_id] = (seen[r.rule_id] || 0) + 1; ls.set('tb-seen', seen); }
+  rec.k = S.cur.redo === 'same' ? Math.min(3, (was.k || 0) + 1) : 0;
   const before = stat(r, S.uid);
   S.mine[r.rule_id] = rec; S.session++; S.phase = 'reveal';
   const after = stat(r), pts = before.n === 0 ? 15 : before.n < 3 ? 12 : 10;
@@ -522,10 +575,10 @@ function myStats() {
   return { seen, match, lean };
 }
 function tiles(list) { return h('div', { class: 'tiles' }, list.map(([b, s]) => h('div', { class: 'tile' }, h('b', null, b), h('span', null, s)))); }
-function boardRows(limit) { return scores().slice(0, limit || 99).map(x => h('li', null, h('b', null, x.name + (x.uid === S.uid ? ' (you)' : '')), h('em', null, `${x.n} answers`), h('strong', null, x.pts))); }
+function boardRows(limit) { return scores().slice(0, limit || 99).map(x => h('li', null, h('b', null, x.name + (x.me ? ' (you)' : '')), h('em', null, `${x.n} answers`), h('strong', null, x.pts))); }
 function roundEnd() {
   S.phase = 'round';
-  const m = myStats(), left = PLAY.filter(r => !S.mine[r.rule_id]).length, sc = scores(), rank = sc.findIndex(x => x.uid === S.uid), me = sc[rank] || { pts: 0 }, p = progress(), ahead = rank > 0 ? sc[rank - 1] : null;
+  const m = myStats(), left = PLAY.filter(r => !S.mine[r.rule_id]).length, sc = scores(), rank = sc.findIndex(x => x.me), me = sc[rank] || { pts: 0 }, p = progress(), ahead = rank > 0 ? sc[rank - 1] : null;
   const score = h('div', { class: 'scoreline' }, '0', h('small', null, 'points'));
   const place = rank < 0 ? '' : sc.length === 1 ? 'You are the first on the board.' : rank === 0 ? `You lead the board of ${sc.length}.` : `You are #${rank + 1} of ${sc.length}. ${ahead.pts - me.pts + 1} points to pass ${ahead.name}.`;
   show(
@@ -550,26 +603,33 @@ document.addEventListener('keydown', e => {
 });
 
 /* ---------- results ---------- */
-const FILTERS = { All: () => true, Built: r => r.status === 'Built', Proposed: r => r.status === 'Proposed', Validated: (r, s) => s.conf === 'valid', 'Not clear': (r, s) => s.conf === 'split', 'Needs answers': (r, s) => !r.tech && s.conf !== 'valid' };
+const FILTERS = { All: () => true, Presets: r => r.kind === 'pick', Built: r => r.status === 'Built', Proposed: r => r.status === 'Proposed', Validated: (r, s) => s.conf === 'valid', 'Not clear': (r, s) => s.conf === 'split', 'Needs answers': (r, s) => !r.tech && s.conf !== 'valid' };
 function results() {
   const stats = RULES.map(r => [r, stat(r)]), p = progress(), sc = scores();
   const lead = sc[0], second = sc[1], need = Math.max(0, p.N * 3 - stats.reduce((t, x) => t + (x[0].tech ? 0 : Math.min(3, x[1].n)), 0));
   $('d-lead').replaceChildren(h('span', { class: 'eyebrow' }, 'Current leader'),
     h('b', { class: 'lead-name' }, lead ? lead.name : 'Nobody yet'),
     h('p', { class: 'lead-pts' }, lead ? [h('strong', null, lead.pts), ' points \u00B7 ', `${lead.n} answers`] : 'Play a round to take the top spot.'),
-    lead ? h('p', { class: 'lead-gap' }, !second ? 'Alone on the board so far.' : lead.pts === second.pts ? `Tied with ${second.name}.` : `${lead.pts - second.pts} points ahead of ${second.name}.`) : null,
+    lead ? h('p', { class: 'lead-gap' }, !second ? 'Alone on the board so far.' : lead.pts === second.pts ? `Tied with ${second.name}.` : `${lead.pts - second.pts} points ahead of ${second.name}.`) : '',
     h('i', { class: 'orb a' }), h('i', { class: 'orb b' }));
   const leg = (cls, big, text) => h('li', null, h('u', { class: cls }), h('b', null, big), h('span', null, text));
   $('d-prog').replaceChildren(h('span', { class: 'eyebrow' }, 'Sleep Fit tuning'),
-    h('div', { class: 'thead' }, h('b', { class: 'tpct' }, p.pct + '%'), h('span', null, p.pct >= 100 ? 'Fully tuned. Every rule is confirmed by the team.' : 'tuned. The goal is 100%: every rule confirmed by at least three teammates who agree.')),
+    h('div', { class: 'thead' }, h('b', { class: 'tpct' }, p.pct + '%'), h('span', null, p.pct >= 100 ? 'Fully tuned. Every question is settled by the team.' : 'tuned. The goal is 100%: every question settled by at least three teammates who agree.')),
     h('div', { class: 'thermo', role: 'img', 'aria-label': `Sleep Fit is ${p.pct}% tuned` }, h('i', { class: 'ans', style: `width:${pc(p.ans / p.N)}%` }), h('i', { class: 'val', style: `width:${Math.max(p.tuned * 100, p.total ? 3 : 0).toFixed(1)}%` }), h('u', { style: 'left:25%' }), h('u', { style: 'left:50%' }), h('u', { style: 'left:75%' })),
     h('div', { class: 'tscale' }, h('span', null, '0'), h('span', null, '25%'), h('span', null, '50%'), h('span', null, '75%'), h('span', null, 'Goal')),
-    h('ul', { class: 'legend' }, leg('val', `${p.val} of ${p.N}`, 'rules confirmed'), leg('ans', `${p.ans} of ${p.N}`, 'rules with a first answer'), leg('spl', String(p.split), 'where the team disagrees'), leg('', String(need), 'more answers needed, at least')));
+    h('ul', { class: 'legend' }, leg('val', `${p.val} of ${p.N}`, 'questions settled by the team'), leg('ans', `${p.ans} of ${p.N}`, 'answered at least once'), leg('spl', String(p.split), 'where the team is divided'), leg('', String(need), 'more answers needed, at least')));
   const top = lead ? lead.pts : 1;
-  $('board').replaceChildren(...(sc.length ? sc.map(x => h('li', { class: x.uid === S.uid ? 'me' : null, style: `--w:${(x.pts / top).toFixed(3)}` }, h('b', null, x.name + (x.uid === S.uid ? ' (you)' : '')), h('em', null, `${x.n} answers`), h('strong', null, x.pts))) : [h('li', { style: '--w:0' }, h('b', null, 'Nobody yet'), h('em', null, 'Play a round to get on the board'), h('strong', null, '0'))]));
+  $('board').replaceChildren(...(sc.length ? sc.map(x => h('li', { class: x.me ? 'me' : null, style: `--w:${(x.pts / top).toFixed(3)}` }, h('b', null, x.name + (x.me ? ' (you)' : '')), h('em', null, `${x.n} answers`), h('strong', null, x.pts))) : [h('li', { style: '--w:0' }, h('b', null, 'Nobody yet'), h('em', null, 'Play a round to get on the board'), h('strong', null, '0'))]));
   const chaps = []; stats.forEach(([r, s]) => { if (r.tech) return; let c = chaps.find(x => x.name === r.chapter); if (!c) chaps.push(c = { name: r.chapter, n: 0, ans: 0, val: 0 }); c.n++; if (s.n) c.ans++; if (s.conf === 'valid') c.val++; });
   $('chap').replaceChildren(...chaps.map(c => h('div', { class: 'chrow' }, h('span', null, c.name), h('div', { class: 'chbar', role: 'img', 'aria-label': `${c.val} validated, ${c.ans} answered of ${c.n}` }, h('i', { class: 'ans', style: `width:${pc(c.ans / c.n)}%` }), h('i', { class: 'val', style: `width:${pc(c.val / c.n)}%` })), h('em', null, `${c.val}/${c.n}`))));
   $('sum').replaceChildren(...tiles([[String(sc.length), sc.length === 1 ? 'player' : 'players'], [String(p.total), 'answers']]).children);
+  const pcards = PRESETS.map(pre => h('div', { class: 'dcard pcard' }, h('b', { class: 'pname' }, pre.body_type), h('span', { class: 'psize' }, `${pre.sleep_position} sleeper · ${pre.example_size}`),
+    [['Top layer', 0], ['Coils', 3]].map(([label, from]) => { const ss = [0, 1, 2].map(j => [BY_ID[presetId(pre, from + j)], stat(BY_ID[presetId(pre, from + j)])]), ok = ss.filter(x => x[1].conf === 'valid').length;
+      return h('div', { class: 'pline' }, h('em', null, label),
+        h('div', { class: 'pchips' }, ss.map(([r, s]) => h('span', { class: s.n ? 'f' + (s.team + (r.sup ? 1 : 0)) : 'fx' }, h('i', null, r.zone), s.n ? feelName(r, s.team) : r.current_value))),
+        h('span', { class: 'pill ' + (ok === 3 ? 'strong' : '') }, ok === 3 ? 'Confirmed' : ss.some(x => x[1].n) ? `${ok} of 3` : 'Draft')); })));
+  $('presets').replaceChildren(...(S.showP ? pcards : pcards.slice(0, 4)));
+  $('presets-more').hidden = !!S.showP;
   $('chips').replaceChildren(...Object.keys(FILTERS).map(f => h('button', { type: 'button', 'aria-pressed': S.filter === f ? 'true' : 'false', onclick: () => { S.filter = f; S.showN = 5; results(); } }, f)));
   const rows = stats.filter(([r, s]) => FILTERS[S.filter](r, s)).map(([r, s]) => {
     const notes = s.vs.filter(v => v.n).map(v => `${v.name || 'Someone'}: ${v.n}`);
@@ -593,9 +653,9 @@ function exportRows() {
     const s = stat(r), row = COLS.map(c => r[c] == null ? '' : r[c]);
     if (s.n) {
       const flipped = r.kind === 'feel' && r.status === 'Built' && !r.fixed && s.team < 0;
-      row[10] = s.team == null ? '' : r.kind === 'tune' ? (s.net ? parseFloat(s.team.toFixed(4)) : '') : parseFloat(s.team.toFixed(r.status === 'Proposed' ? 1 : 3));
+      row[10] = s.team == null ? '' : r.kind === 'pick' ? feelName(r, s.team) : r.kind === 'tune' ? (s.net ? parseFloat(s.team.toFixed(4)) : '') : parseFloat(s.team.toFixed(r.status === 'Proposed' ? 1 : 3));
       const notes = s.vs.filter(v => v.n).map(v => `${v.name || 'Someone'}: ${v.n}`).join(' | ');
-      const verdict = s.keep != null ? (s.keep ? 'Keep. ' : 'Drop. ') : r.kind === 'tune' && !s.net ? 'Keep current value. ' : flipped ? 'Team says the OPPOSITE direction (negative weight). ' : '';
+      const verdict = r.kind === 'pick' ? feelName(r, s.team) + '. ' : s.keep != null ? (s.keep ? 'Keep. ' : 'Drop. ') : r.kind === 'tune' && !s.net ? 'Keep current value. ' : flipped ? 'Team says the OPPOSITE direction (negative weight). ' : '';
       row[11] = `${verdict}Team game: ${CONF[s.conf].toLowerCase()}, ${s.n} answers (${breakdown(r, s)}), agreement ${pc(s.agree)}%.${notes ? ' Notes: ' + notes : ''}`;
     }
     return row;
@@ -603,8 +663,16 @@ function exportRows() {
 }
 function voteRows() {
   const head = ['rule_id', 'status', 'question_type', 'answers', 'breakdown', 'agreement_pct', 'state', 'draft_value', 'team_value', 'unit'];
-  const type = { feel: 'sleeper: softer, same or firmer', pull: 'sleeper: should it count', tune: 'turn down or up', agree: 'keep or drop' };
-  return [head, ...RULES.map(r => { const s = stat(r); return [r.rule_id, r.status, type[r.kind], s.n, breakdown(r, s), s.n ? pc(s.agree) : '', CONF[s.conf], r.current_value == null ? '' : r.current_value, s.team == null ? (s.keep == null ? '' : s.keep ? 'keep' : 'drop') : parseFloat(Number(s.team).toFixed(4)), r.status === 'Proposed' ? 'strength 0 to 3' : r.unit]; })];
+  const type = { pick: 'body type: pick a firmness', feel: 'sleeper: softer, same or firmer', pull: 'sleeper: should it count', tune: 'turn down or up', agree: 'keep or drop' };
+  return [head, ...RULES.map(r => { const s = stat(r); return [r.rule_id, r.status, type[r.kind], s.n, breakdown(r, s), s.n ? pc(s.agree) : '', CONF[s.conf], r.current_value == null ? '' : r.current_value, s.team == null ? (s.keep == null ? '' : s.keep ? 'keep' : 'drop') : r.kind === 'pick' ? feelName(r, s.team) : parseFloat(Number(s.team).toFixed(4)), r.status === 'Proposed' ? 'strength 0 to 3' : r.unit]; })];
+}
+function presetRows() {
+  const cols = ['preset_id', 'body_type', 'sleep_position', 'example_size', ...PARTS.map(x => x[1]), 'pillow'];
+  const out = [[...cols, ...PARTS.map(x => 'team_' + x[1]), 'team_notes']];
+  PRESETS.forEach(pre => { const ss = PARTS.map((x, k) => stat(BY_ID[presetId(pre, k)]));
+    out.push([...cols.map(c => pre[c] == null ? '' : pre[c]), ...ss.map((s, k) => s.n ? feelName(BY_ID[presetId(pre, k)], s.team) : ''),
+      `Team game: ${ss.reduce((t, s) => t + s.n, 0)} answers, ${ss.filter(s => s.conf === 'valid').length} of 6 parts confirmed.`]); });
+  return out;
 }
 const csvSafe = v => { let t = String(v); if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };
 function loadXlsx() { return new Promise((ok, no) => { if (window.XLSX) return ok(); const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js'; s.onload = ok; s.onerror = no; document.head.append(s); }); }
@@ -620,6 +688,7 @@ async function doExport(kind) {
       const wb = XLSX.utils.book_new(), safe = rows => rows.map(r => r.map(v => typeof v === 'string' && /^[=+\-@]/.test(v) ? "'" + v : v));
       const ws = XLSX.utils.aoa_to_sheet(safe([COLS, ...exportRows()])); ws['!cols'] = [14, 10, 20, 34, 26, 16, 20, 30, 12, 24, 12, 60, 60, 20].map(w => ({ wch: w }));
       XLSX.utils.book_append_sheet(wb, ws, 'Rules');
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(safe(presetRows())), 'Body type presets');
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(safe(voteRows())), 'Game votes');
       XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(safe([['player', 'points', 'answers'], ...scores().map(x => [x.name, x.pts, x.n])])), 'Leaderboard');
       await dl.save({ filename: `sleep-fit-rule-table-team-${stamp}.xlsx`, data: XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) });
@@ -640,6 +709,7 @@ $('import').onclick = async () => {
   } catch (e) { msg.textContent = 'That code could not be read or saved. Ask for a fresh copy.'; }
 };
 const rs = on => { $('reset').hidden = on; $('reset2').hidden = !on; $('reset3').hidden = !on; };
+$('presets-more').onclick = () => { S.showP = true; results(); };
 $('more-btn').onclick = () => { S.showN = (S.showN || 5) + 10; results(); }; $('more-all').onclick = () => { S.showN = 999; results(); };
 $('reset').onclick = () => rs(true); $('reset3').onclick = () => rs(false);
 $('reset2').onclick = async () => { rs(false); for (const id of Object.keys(S.team)) { try { await S.db.doc('votes/' + id).delete(); } catch (e) {} } S.mine = {}; S.team = {}; S.session = 0; S.skipped.clear(); S.revisited.clear(); results(); intro(); };
@@ -647,7 +717,8 @@ $('reset2').onclick = async () => { rs(false); for (const id of Object.keys(S.te
 /* ---------- routing ---------- */
 function go(v) { location.hash = v; }
 function route() {
-  const v = ['play', 'results', 'how'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'play';
+  const deep = location.hash === '#data', v = deep ? 'results' : ['play', 'results', 'how'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'play';
+  $('deep').hidden = !deep;
   ['play', 'results', 'how'].forEach(k => { $('v-' + k).hidden = k !== v; });
   document.querySelectorAll('.nav button[data-go]').forEach(b => b.setAttribute('aria-current', b.dataset.go === v ? 'true' : 'false'));
   if (v === 'results') results();

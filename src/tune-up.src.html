@@ -138,6 +138,8 @@ textarea.field { flex-basis: 100%; min-height: 92px; font-size: 13px; font-famil
 .hero .tile { background: rgb(255 255 255 / .82); }
 .tools { padding-block: 18px; display: flex; gap: 10px; flex-wrap: wrap; align-items: center; justify-content: space-between; }
 .chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.name-msg { margin: 12px 0 0; font-size: 14.5px; font-weight: 600; color: var(--mulberry); }
+.back-names { display: grid; gap: 8px; margin-top: 16px; } .back-names > span { font-size: 13.5px; color: var(--mute); }
 .chips button { background: var(--paper); border: 0; border-radius: 999px; padding: 7px 14px; font-weight: 600; font-size: 14.5px; }
 .chips button[aria-pressed="true"] { background: var(--ink); color: #fff; }
 .list { padding-bottom: 20px; }
@@ -341,6 +343,16 @@ body.team .stack.k1 { left: 40vw; top: -20vh; } body.team .stack.k2 { left: -30v
 .thermo u { position: absolute; top: 0; bottom: 0; width: 2px; background: rgb(255 255 255 / .7); }
 .tscale { display: flex; justify-content: space-between; font-size: 12.5px; font-weight: 600; color: var(--mute); margin-top: -6px; }
 .progc .legend { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); margin-top: 4px; }
+/* Private results page */
+.dash-sub { font-size: 16px; color: var(--mute); max-width: 60ch; margin: 4px 0 16px; }
+.presets { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; }
+.pcard { gap: 8px; padding: 20px; } .pname { font-family: var(--head); font-weight: 400; font-size: 26px; line-height: 1.05; } .psize { font-size: 14.5px; color: var(--mute); margin-top: -4px; }
+.pline { display: grid; grid-template-columns: 4.4em minmax(0, 1fr) auto; gap: 8px; align-items: center; padding-top: 8px; border-top: 1px solid rgb(35 31 32 / .08); font-size: 14px; }
+.pline em { font-style: normal; font-weight: 600; } .pline.own em::after { content: " \2022"; color: var(--mulberry); } .pnone { color: var(--mute); }
+.pchips { display: flex; gap: 4px; flex-wrap: wrap; } .pchips span { display: grid; padding: 3px 8px; border-radius: 9px; font-weight: 600; font-size: 12.5px; line-height: 1.2; background: rgb(246 164 122 / .22); }
+.pchips i { font-style: normal; font-weight: 500; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; opacity: .7; }
+.pchips .f1 { background: rgb(246 164 122 / .5); } .pchips .f2 { background: rgb(235 134 166 / .6); } .pchips .f3 { background: var(--mulberry); color: #fff; } .pchips .fx { background: rgb(35 31 32 / .06); }
+@media (min-width: 900px) { .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; } .pcard { padding: 26px 28px; } }
 </style>
 
 <header class="top wrap">
@@ -377,6 +389,9 @@ body.team .stack.k1 { left: 40vw; top: -20vh; } body.team .stack.k2 { left: -30v
         <div class="dcard chapc"><span class="eyebrow">Progress by chapter</span><div class="chap" id="chap"></div><div class="tiles mini" id="sum"></div></div>
       </div>
     </div>
+    <div id="deep" hidden>
+    <div class="wrap"><h2 class="dash-h2">The ten presets</h2><p class="dash-sub">The starting build for each body type. Each part shows the draft until the team has answered it, then the team's pick.</p>
+      <div class="presets" id="presets"></div><button class="btn ghost" type="button" id="presets-more" style="margin-top:16px">Show all ten</button></div>
     <h2 class="dash-h2 wrap">Every rule</h2>
     <div class="tools wrap">
       <div class="chips" id="chips"></div>
@@ -390,6 +405,7 @@ body.team .stack.k1 { left: 40vw; top: -20vh; } body.team .stack.k2 { left: -30v
       <div class="row"><textarea class="field" id="import-code" placeholder="Paste an answer code" aria-label="Answer code"></textarea><button class="btn" type="button" id="import">Add answers</button><span id="import-msg" role="status"></span></div>
       <p>Clear every answer to start the game fresh, for example after a test run.</p>
       <div class="row"><button class="btn ghost" type="button" id="reset">Clear all answers</button><button class="btn" type="button" id="reset2" hidden>Yes, delete everything</button><button class="link" type="button" id="reset3" hidden>Cancel</button></div>
+    </div>
     </div>
   </section>
 

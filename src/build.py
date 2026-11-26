@@ -1,7 +1,10 @@
 # Builds tune-up.html from tune-up.src.html: embeds the rule table (Rules sheet) and the logo.
 import json, re, openpyxl, pathlib
 root = pathlib.Path('/mnt/project-files')
-ws = openpyxl.load_workbook(root/'sleep-fit-rules/sleep-fit-rule-table.xlsx')['Rules']
+wb = openpyxl.load_workbook(root/'sleep-fit-rules/sleep-fit-rule-table.xlsx')
+ws = wb['Rules']
+prows = list(wb['Body type presets'].iter_rows(values_only=True))
+presets = [dict(zip(prows[0], r)) for r in prows[1:] if r[0] and str(r[0]).startswith('PRE-')]
 rows = list(ws.iter_rows(values_only=True)); cols = rows[0]
 rules = [dict(zip(cols, r)) for r in rows[1:] if r[0]]
 for r in rules: r['team_weight'] = None; r['team_notes'] = None
@@ -10,9 +13,9 @@ logo = re.sub(r'\s+xmlns:c2pa="[^"]*"', '', logo).replace('fill="#231f20"', 'fil
 logo = re.sub(r'<\?xml[^>]*\?>', '', logo).strip()
 src = (root/'sleep-fit-game/tune-up.src.html').read_text()
 src = src.replace('__HOW__', (root/'sleep-fit-game/how.html').read_text()).replace('__JS__', (root/'sleep-fit-game/game.js').read_text())
-out = src.replace('__LOGO__', logo).replace('__RULES__', json.dumps(rules, ensure_ascii=False).replace('<', '\\u003c'))
+out = src.replace('__LOGO__', logo).replace('__PRESETS__', json.dumps(presets, ensure_ascii=False).replace('<', '\\u003c')).replace('__RULES__', json.dumps(rules, ensure_ascii=False).replace('<', '\\u003c'))
 (root/'sleep-fit-game/tune-up.html').write_text(out)
-print(len(rules), 'rules', len(out), 'bytes')
+print(len(rules), 'rules', len(presets), 'presets', len(out), 'bytes')
 
 # Standalone page for hosting outside Claude (GitHub Pages). Reads the database address from standalone-config.json if present.
 cfg = root/'sleep-fit-game/standalone-config.json'

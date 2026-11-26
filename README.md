@@ -18,7 +18,7 @@ columns of the Sleep Fit rule table.
    Nobody can write to the table directly.
 3. Every phone reads the `votes` table every few seconds. That drives the adaptive question picker,
    the leaderboard and the answered / validated bar.
-4. The Team page downloads Excel or CSV with the rule table's 14 columns and stable `rule_id`s.
+4. The private results page (`#data`) downloads Excel or CSV with the rule table's columns and stable `rule_id`s.
 
 ## The database keys
 
@@ -34,9 +34,13 @@ To wipe every answer and start fresh, run `truncate table public.votes;` in the 
   cannot decide a rule.
 - Team weight = the median of all answers in feel steps (one step is Medium to Plush), converted to
   the rule table's unit. Proposed rules use the 0 to 3 strength scale.
-- 72 rules are asked (two of them, NEW-39 and NEW-40 on a sore neck, were added in the game). 22 technical rules and the 7 construction
-  rules are not: the game assumes the top model, three zones a side and two sides. Spine alignment rules
-  are asked as plain yes or no plus "how much"; strength 2 of 3 equals the drafted value.
+- 137 questions are asked: 77 rules from the rule table, plus the six parts (top layer and coils under shoulders,
+  hips and legs) of each of the ten body type presets from the table's "Body type presets" sheet. 23 technical rules and
+  the 7 construction rules are not asked: the game assumes the top model, three zones a side and two sides. Spine
+  alignment rules are asked as plain yes or no plus "how much"; strength 2 of 3 equals the drafted value.
+- The Team page players see shows progress only. The full results (presets, every rule, Excel and CSV) are at `#data`.
+- One name is one player. A returning player taps their name on the start screen and carries on, on any device.
+  A name that is already playing cannot be typed in again.
 - Points: 10 per answer, 15 for the first answer on a rule, 12 for the second or third, 2 for a note.
 - One voice per person per rule: the same name on two devices counts once (latest answer wins), so nobody
   can validate a rule alone. A second pass replaces earlier answers and scores no extra points.
