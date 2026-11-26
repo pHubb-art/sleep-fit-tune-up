@@ -37,7 +37,8 @@ To wipe every answer and start fresh, run `truncate table public.votes;` in the 
 - 186 questions are asked: 78 rules from the rule table, plus one question per zone (top, center, bottom) for each
   of the 36 rows of the table's "Body type presets" sheet (twelve body types, each in three sleeping positions; ids
   like `PRE-01-S-TOP`). A zone answer is a pair, stored as `p` + top layer (0 to 2) + support (0 to 2). Each layer is
-  validated on its own; the zone is settled when both are. The game follows whatever rows the sheet has when built.
+  validated on its own; the zone is settled when both are. A body type in its usual sleeping position is asked as one
+  whole-bed screen (three zones at once, saved as three zone answers), so a player sees about 162 screens. The game follows whatever rows the sheet has when built.
   23 technical rules, the 7 construction rules and 6 rules on material
   differences and the guided builder are not asked. Spine alignment rules are asked as plain yes or no plus "how much".
 - Players can change an answer, remove it, or delete all of theirs ("My answers"). A removal is kept as a time stamp

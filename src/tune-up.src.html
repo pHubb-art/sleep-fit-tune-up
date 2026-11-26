@@ -149,6 +149,12 @@ textarea.field { flex-basis: 100%; min-height: 92px; font-size: 13px; font-famil
 .snote { margin: 0; font-size: 14px; color: var(--mute); } .flab { font-size: 12px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); align-self: center; }
 .btn.sm { padding: 8px 16px; font-size: 14.5px; }
 .trio.tight { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .trio.tight .opt { min-height: 58px; padding: 12px 6px; text-align: center; justify-items: center; } .trio.tight .opt b { font-size: 17px; }
+.zone { display: grid; gap: 8px; padding: 14px 16px 16px; border-radius: 22px; corner-shape: squircle; background: var(--glass, rgb(255 255 255 / .6)); box-shadow: var(--lift); }
+.zname { font-family: var(--head); font-weight: 400; font-size: 19px; display: flex; gap: 8px; align-items: baseline; margin: 0; } .zname span { font-family: inherit; font-size: 13.5px; color: var(--mute); }
+.bedrow { display: grid; grid-template-columns: 4.6em minmax(0, 1fr); gap: 10px; align-items: center; } .bedrow em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--mute); }
+.zone .trio.tight .opt { min-height: 46px; padding: 8px 4px; box-shadow: none; background: rgb(255 255 255 / .7); } .zone .trio.tight .opt[aria-pressed="true"] { background: var(--ink); color: #fff; } .zone .trio.tight .opt b { font-size: 15px; }
+#bed-done:disabled { opacity: .45; }
+@media (min-width: 1080px) { .zone .trio.tight .opt { min-height: 54px; } .zone .trio.tight .opt b { font-size: 17px; } .bedrow { grid-template-columns: 6em minmax(0, 1fr); } .bedrow em { font-size: 15px; } }
 .name-msg { margin: 12px 0 0; font-size: 14.5px; font-weight: 600; color: var(--mulberry); }
 .back-names { display: grid; gap: 8px; margin-top: 16px; } .back-names > span { font-size: 13.5px; color: var(--mute); }
 .chips button { background: var(--paper); border: 0; border-radius: 999px; padding: 7px 14px; font-weight: 600; font-size: 14.5px; }

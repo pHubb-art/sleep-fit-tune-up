@@ -527,6 +527,9 @@ const lower1 = t => t.charAt(0).toLowerCase() + t.slice(1);
 function next() {
   const p = pick();
   if (!p) return allDone();
+  /* a few whole-bed screens for variety: a body type in its usual sleeping position is asked as one bed (three zones at once),
+     as long as none of its zones has been answered or skipped. Everything else stays a quick one-zone question. */
+  if (p.r.kind === 'pair' && p.r.own && !p.again && !p.lap) { const sib = RULES.filter(x => x.pre === p.r.pre); if (sib.every(x => !S.mine[x.rule_id] && !S.skipped.has(x.rule_id))) { p.bed = sib; p.r = sib[0]; p.tag = 'The whole bed'; } }
   const seen = ls.get('tb-seen') || {}; p.va = seen[p.r.rule_id] || 0;
   p.r.who = NAMES[(NAMES.indexOf(p.r.who) + 1 + Math.floor(Math.random() * (NAMES.length - 1))) % NAMES.length];
   S.phase = 'q'; S.cur = p; p.pend = null; $('v-play').classList.remove('is-intro');
@@ -540,6 +543,17 @@ function renderQ() {
   const sizes = (list, cls) => h('div', { class: cls + ' sizes' }, list.map((z, i) => opt(i, z[0], z[1], () => answer(S.cur.pend, i), lock && mineV.s === i)));
   let top, ask, sub = null, body, mid = null;
   const va = S.cur.va || 0;
+  if (S.cur.bed) {
+    const pre = r.pre, who = r.who, pos = r.pos.toLowerCase(), bed = S.cur.bed;
+    const qb = lock ? bed.map(x => [+S.mine[x.rule_id].c[1], +S.mine[x.rule_id].c[2]]) : (S.cur.qb || (S.cur.qb = [[null, null], [null, null], [null, null]]));
+    const n = qb.flat().filter(x => x != null).length, set = (z, L, x) => () => { if (S.phase !== 'q') return; S.cur.qb[z][L] = x; sfx('tap'); buzz(8); renderQ(); };
+    top = [h('h1', { class: 'big sm' }, `${who} sleeps on the ${pos}.`), h('p', { class: 'fact' }, `${pre.body_type} · ${pre.example_size}`)];
+    ask = [`Build ${who}’s side of the bed`, `Set up the whole bed for ${who}`, `What would you put under ${who}?`][va % 3];
+    sub = `Three zones, head to foot. Pick a top layer and a support for each. Think about where ${who}’s weight sits and how the spine lines up on the ${pos}.`;
+    body = [ZONES.map((zn, z) => h('div', { class: 'zone' }, h('h2', { class: 'zname' }, zn[3], h('span', null, zn[2])),
+        [0, 1].map(L => h('div', { class: 'bedrow' }, h('em', null, L ? 'Support' : 'Top layer'), h('div', { class: 'trio tight' }, LAYERS[L].map((f, x) => opt('b' + z + L + x, f, '', set(z, L, x), qb[z][L] === x))))))),
+      lock ? null : h('button', { class: 'btn', type: 'button', id: 'bed-done', disabled: n < 6, onclick: answerBed }, n < 6 ? `${n} of 6 picked` : 'Lock it in')];
+  } else
   if (r.kind === 'pair') {
     const pre = r.pre, who = r.who, pos = r.pos.toLowerCase(), size = pre.example_size, bt = pre.body_type, low = bt[0].toLowerCase() + bt.slice(1);
     const qc = lock ? +mineV.c[1] : S.cur.qc, qs = lock ? +mineV.c[2] : S.cur.qs;
@@ -590,7 +604,7 @@ function renderQ() {
   }
   show(h('span', { class: 'why-tag' }, tag), h('div', { class: 'qcard' }, top, h('h2', { class: 'ask' }, ask), sub ? h('p', { class: 'kicker' }, sub) : null), body,
     h('div', { class: 'mid' }, mid, lock ? null : h('button', { class: 'link q', type: 'button', onclick: skip }, 'Not sure, skip')),
-    lock ? revealBox(r) : null);
+    lock ? (S.cur.bed ? bedReveal() : revealBox(r)) : null);
   if (lock) { const b = $('next-btn'); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
 }
 function revealBox(r) {
@@ -659,7 +673,27 @@ function myAnswers() {
     h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', onclick: () => { sfx('tap'); next(); } }, 'Back to the game'), list.length ? wipe : null));
   pulse();
 }
-function skip() { sfx('skip'); const id = S.cur.r.rule_id; S.skipped.add(id); if (S.cur.again) S.revisited.add(id); if (S.cur.lap) S.relap.add(id); next(); }
+function answerBed() {
+  if (S.phase !== 'q' || !S.cur.bed) return; const qb = S.cur.qb; if (!qb || qb.flat().some(x => x == null)) return;
+  let pts = 0, valid = 0; const fix = !!S.cur.fix, seen = ls.get('tb-seen') || {};
+  S.cur.bed.forEach((r, z) => { const rec = { c: 'p' + qb[z][0] + qb[z][1], t: Date.now() }, was = S.mine[r.rule_id], before = stat(r, S.uid);
+    if (was && was.n) rec.n = was.n; rec.k = was && was.c === rec.c ? was.k || 0 : 0;
+    S.mine[r.rule_id] = rec; seen[r.rule_id] = (seen[r.rule_id] || 0) + 1;
+    if (!was) { pts += before.n === 0 ? 15 : before.n < 3 ? 12 : 10; if (stat(r).conf === 'valid' && before.n < 3) valid++; } });
+  ls.set('tb-seen', seen); if (!fix) S.session++; S.phase = 'reveal'; S.cur.pts = pts;
+  if (valid) { sfx('valid'); buzz([12, 50, 22]); } else { sfx('pick'); buzz(12); }
+  if (pts) pop('+' + pts);
+  save(); shuffle(); renderQ(); pulse();
+}
+function bedReveal() {
+  const done = S.cur.bed.filter(r => stat(r).conf === 'valid').length;
+  const go = () => { (S.session % ROUND === 0 && S.session > 0) ? roundEnd() : next(); };
+  return h('div', { class: 'reveal', role: 'status' }, h('h3', null, S.cur.fix ? 'Your bed is updated.' : `Bed saved.${S.cur.pts ? ' +' + S.cur.pts : ''}`),
+    h('p', null, done === 3 ? 'The team agrees on all three zones.' : done ? `The team has settled ${done} of 3 zones so far.` : 'More teammates need to weigh in before it is settled.'),
+    h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', id: 'next-btn', onclick: go }, 'Next')),
+    h('div', { class: 'row links' }, h('button', { class: 'link q', type: 'button', onclick: () => { S.cur.fix = true; S.cur.qb = null; S.phase = 'q'; renderQ(); } }, 'Change my answer')));
+}
+function skip() { sfx('skip'); const id = S.cur.r.rule_id; (S.cur.bed || []).forEach(x => S.skipped.add(x.rule_id)); S.skipped.add(id); if (S.cur.again) S.revisited.add(id); if (S.cur.lap) S.relap.add(id); next(); }
 function myStats() {
   let seen = 0, match = 0, soft = 0, firm = 0, same = 0;
   for (const id in S.mine) { const r = BY_ID[id]; if (!r) continue; const m = cleanVote(r, S.mine[id]); if (!m) continue;
