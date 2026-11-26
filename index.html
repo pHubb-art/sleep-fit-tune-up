@@ -815,12 +815,12 @@ const CHORDS = [[48, 4], [45, 3], [41, 4], [43, 4], [48, 4], [40, 3], [41, 4], [
 const TUNE = [[76, 1], [79, 1], [84, 2], [79, 1], [76, 1], [79, 2], [81, 1], [76, 1], [81, 2], [84, 1], [81, 1], [76, 2], [77, 1], [81, 1], [84, 2], [81, 1], [77, 1], [81, 2], [79, 1], [83, 1], [86, 2], [83, 2], [79, 2],
   [84, 1], [79, 1], [76, 2], [79, 1], [84, 1], [88, 2], [83, 1], [79, 1], [76, 2], [79, 1], [83, 1], [79, 2], [81, 1], [84, 1], [89, 2], [84, 1], [81, 1], [77, 2], [79, 1], [83, 1], [86, 1], [91, 1], [86, 2], [0, 2]];
 const TUNE_AT = {}; { let at = 0; TUNE.forEach(([m, d]) => { if (m) TUNE_AT[at] = [m, d]; at += d; }); }
-function voice(type, f, t, peak, attack, len, vib) {
+function voice(type, f, t, peak, attack, len, vib, dest) {
   const o = AC.createOscillator(), gn = AC.createGain(); o.type = type; o.frequency.value = f;
   if (vib) { const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = 5.2; lg.gain.value = f * .006; l.connect(lg).connect(o.frequency); l.start(t + .15); l.stop(t + len + .3); }
   gn.gain.setValueAtTime(0.0001, t); gn.gain.exponentialRampToValueAtTime(peak, t + attack);
   if (vib) { gn.gain.setValueAtTime(peak, t + Math.max(attack, len - .12)); gn.gain.exponentialRampToValueAtTime(0.0001, t + len + .18); } else gn.gain.exponentialRampToValueAtTime(0.0001, t + len);
-  o.connect(gn).connect(MG); o.start(t); o.stop(t + len + .3);
+  o.connect(gn).connect(dest || MG); o.start(t); o.stop(t + len + .3);
 }
 function musTick() {
   if (!musicOn || !AC || document.hidden) return;
@@ -840,6 +840,25 @@ function musStart() {
     MG.gain.cancelScheduledValues(AC.currentTime); MG.gain.setTargetAtTime(.55, AC.currentTime, .4);
     if (!musT) { musNext = AC.currentTime + .15; musT = setInterval(musTick, 180); }
   } catch (e) {}
+}
+/* the celebration at the end of a round: the loop steps aside for a short fanfare, then starts again from the top */
+let FG = null;
+function celebrate() {
+  if (!musicOn || !AC || !MG || !musT) return false;
+  try {
+    const t0 = AC.currentTime + .05, s = .13, LEN = 3.1;
+    if (!FG) { FG = AC.createGain(); FG.gain.value = .6; FG.connect(AC.destination); }
+    MG.gain.cancelScheduledValues(t0); MG.gain.setTargetAtTime(0.0001, AC.currentTime, .04); MG.gain.setTargetAtTime(.55, t0 + LEN, .25);
+    musStep = 0; musNext = t0 + LEN;
+    const mar = (m, at, len, pk) => { const f = hz(m); voice('sine', f, t0 + at, pk || .08, .004, len, false, FG); voice('sine', f * 4, t0 + at, .012, .002, .07, false, FG); };
+    [72, 76, 79, 84, 79, 84, 88].forEach((m, i) => mar(m, i * s, .3));                 /* run up */
+    [[81, 7], [84, 8], [89, 9]].forEach(([m, i]) => mar(m, i * s, .35));              /* lift */
+    [[83, 11], [86, 12], [91, 13]].forEach(([m, i]) => mar(m, i * s, .35));
+    const end = 15 * s; [84, 88, 91, 96].forEach(m => mar(m, end, 1.3, .06));         /* landing chord */
+    [96, 100, 103, 108].forEach((m, i) => mar(m, end + .12 + i * .09, .5, .035));     /* sparkle */
+    [[48, 0], [53, 7], [55, 11], [48, 15]].forEach(([m, i]) => voice('triangle', hz(m), t0 + i * s, .1, .006, i === 15 ? 1.2 : .4, false, FG));
+    return true;
+  } catch (e) { return false; }
 }
 function musStop() { clearInterval(musT); musT = 0; if (MG && AC) MG.gain.setTargetAtTime(0.0001, AC.currentTime, .15); }
 function setMus() { const b = $('mus'); b.setAttribute('aria-label', musicOn ? 'Music is on' : 'Music is off'); b.setAttribute('aria-pressed', musicOn ? 'true' : 'false'); }
@@ -1023,7 +1042,7 @@ function roundEnd() {
     h('p', { class: 'kicker' }, (m.lean ? `Your style: ${m.lean[0].toLowerCase()}. ` : '') + (m.seen ? `With the team ${pc(m.match / m.seen)}% of the time. ` : '') + (left ? `${left} to go.` : 'Only split ones left.')),
     sendBox(),
     h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', id: 'next-btn', onclick: () => { sfx('tap'); next(); } }, 'Keep going'), h('button', { class: 'btn ghost', type: 'button', onclick: () => go('results') }, 'See team results')));
-  countUp(score, me.pts); sfx('round'); buzz([20, 60, 20, 60, 40]);
+  countUp(score, me.pts); if (!celebrate()) sfx('round'); buzz([20, 60, 20, 60, 40]);
   for (let i = 0; i < 4; i++) setTimeout(shuffle, i * 180);
   pulse(); window.scrollTo({ top: 0 });
 }
