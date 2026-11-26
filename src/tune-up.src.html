@@ -352,6 +352,7 @@ body.team .stack.k1 { left: 40vw; top: -20vh; } body.team .stack.k2 { left: -30v
 .pcard { gap: 8px; padding: 20px; } .pname { font-family: var(--head); font-weight: 400; font-size: 26px; line-height: 1.05; } .psize { font-size: 14.5px; color: var(--mute); margin-top: -4px; }
 .pline { display: grid; grid-template-columns: 4.4em minmax(0, 1fr) auto; gap: 8px; align-items: center; padding-top: 8px; border-top: 1px solid rgb(35 31 32 / .08); font-size: 14px; }
 .pline em { font-style: normal; font-weight: 600; } .pline.own em::after { content: " \2022"; color: var(--mulberry); } .pnone { color: var(--mute); }
+.ppos { display: block; margin-top: 12px; font-weight: 600; font-size: 12px; text-transform: uppercase; letter-spacing: .06em; color: var(--mute); }
 .pchips { display: flex; gap: 4px; flex-wrap: wrap; } .pchips span { display: grid; padding: 3px 8px; border-radius: 9px; font-weight: 600; font-size: 12.5px; line-height: 1.2; background: rgb(246 164 122 / .22); }
 .pchips i { font-style: normal; font-weight: 500; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; opacity: .7; }
 .pchips .f1 { background: rgb(246 164 122 / .5); } .pchips .f2 { background: rgb(235 134 166 / .6); } .pchips .f3 { background: var(--mulberry); color: #fff; } .pchips .fx { background: rgb(35 31 32 / .06); }
@@ -393,7 +394,7 @@ body.team .stack.k1 { left: 40vw; top: -20vh; } body.team .stack.k2 { left: -30v
       </div>
     </div>
     <div id="deep" hidden>
-    <div class="wrap"><h2 class="dash-h2">The ten presets</h2><p class="dash-sub">The starting build for each body type. Each part shows the draft until the team has answered it, then the team's pick.</p>
+    <div class="wrap"><h2 class="dash-h2">The ten presets</h2><p class="dash-sub">The starting build for each body type, in each sleeping position. A part shows the draft until the team has answered it, then the team's pick.</p>
       <div class="presets" id="presets"></div><button class="btn ghost" type="button" id="presets-more" style="margin-top:16px">Show all ten</button></div>
     <h2 class="dash-h2 wrap">Every rule</h2>
     <div class="tools wrap">

@@ -4,8 +4,12 @@ const PRESETS = __PRESETS__;
 const COMFORT = ['Plush', 'Medium', 'Firm'], SUPPORT = ['Medium', 'Firm', 'Extra Firm'];
 /* [id suffix, sheet column, zone, is support] */
 const PARTS = [['CS', 'comfort_shoulders', 'Shoulders', 0], ['CH', 'comfort_hips', 'Hips', 0], ['CL', 'comfort_legs', 'Legs', 0], ['SS', 'support_shoulders', 'Shoulders', 1], ['SH', 'support_hips', 'Hips', 1], ['SL', 'support_legs', 'Legs', 1]];
-const presetId = (pre, k) => `${pre.preset_id}-${PARTS[k][0]}`;
-PRESETS.forEach(pre => PARTS.forEach((pt, k) => RULES.push({ rule_id: presetId(pre, k), status: 'Preset', chapter: 'Body types', question: `${pre.body_type} (${pre.example_size})`, answer: `Sleeps on the ${pre.sleep_position.toLowerCase()}`, zone: pt[2], layer: pt[3] ? 'Support' : 'Comfort', effect: 'Set the firmness', current_value: pre[pt[1]], unit: 'feel', team_weight: null, team_notes: null, plain_explanation: 'The team sets the starting firmness for this body type.', source: 'Body type presets sheet. Set in the team game.', review_flag: null, pre, part: k, sup: !!pt[3], opts: pt[3] ? SUPPORT : COMFORT })));
+/* every body type is asked in all three sleeping positions, so each position is fully covered and a combination sleeper can be blended.
+   The body type's own position (the one in the sheet) keeps the sheet's id and draft; the other two get the position in the id. */
+const POSITIONS = ['Side', 'Back', 'Stomach'];
+const presetId = (pre, k, pos) => `${pre.preset_id}-${!pos || pos === pre.sleep_position ? '' : pos.toUpperCase() + '-'}${PARTS[k][0]}`;
+PRESETS.forEach(pre => POSITIONS.forEach(pos => PARTS.forEach((pt, k) => { const own = pos === pre.sleep_position;
+  RULES.push({ rule_id: presetId(pre, k, pos), status: 'Preset', chapter: 'Body types', question: `${pre.body_type} (${pre.example_size})`, answer: `Sleeps on the ${pos.toLowerCase()}`, zone: pt[2], layer: pt[3] ? 'Support' : 'Comfort', effect: 'Set the firmness', current_value: own ? pre[pt[1]] : null, unit: 'feel', team_weight: null, team_notes: null, plain_explanation: 'The team sets the starting firmness for this body type and sleeping position.', source: own ? 'Body type presets sheet. Set in the team game.' : 'Same body type in a second sleeping position. Set in the team game.', review_flag: null, pre, pos, own, part: k, sup: !!pt[3], opts: pt[3] ? SUPPORT : COMFORT }); })));
 const feelName = (r, x) => r.opts[x];
 
 const COLS = ['rule_id','status','chapter','question','answer','zone','layer','effect','current_value','unit','team_weight','team_notes','plain_explanation','source','review_flag'];
@@ -207,7 +211,7 @@ function pick() {
   }
   const need = { none: 100, split: 85, thin: 70, valid: 4 };
   let best = null, bestScore = -1, bestSt = null;
-  for (const r of pool) { const st = stat(r, S.uid); const sc = need[st.conf] - (st.conf === 'thin' ? st.n * 10 : 0) + Math.random() * 12; if (sc > bestScore) { bestScore = sc; best = r; bestSt = st; } }
+  for (const r of pool) { const st = stat(r, S.uid); const sc = need[st.conf] - (st.conf === 'thin' ? st.n * 10 : 0) + Math.random() * 12 + (r.own ? 10 : 0); if (sc > bestScore) { bestScore = sc; best = r; bestSt = st; } }
   const tag = again ? 'Team is split · second look' : { none: 'New', thin: bestSt.n === 2 ? 'One more validates it' : 'Needs a second answer', split: 'Team disagrees. You decide', valid: 'Confirming' }[bestSt.conf];
   return { r: best, tag, again };
 }
@@ -502,7 +506,7 @@ function renderQ() {
   let top, ask, sub = null, body, mid = null;
   const va = S.cur.va || 0;
   if (r.kind === 'pick') {
-    const pre = r.pre, who = r.who, pos = pre.sleep_position.toLowerCase(), size = pre.example_size, bt = pre.body_type, low = bt[0].toLowerCase() + bt.slice(1);
+    const pre = r.pre, who = r.who, pos = r.pos.toLowerCase(), size = pre.example_size, bt = pre.body_type, low = bt[0].toLowerCase() + bt.slice(1);
     const part = (r.sup ? 'the coils under ' : 'the top layer under ') + `${who}’s ${r.zone.toLowerCase()}`, Part = part[0].toUpperCase() + part.slice(1);
     top = [[h('h1', { class: 'big sm' }, `${who} sleeps on the ${pos}.`), h('p', { class: 'fact' }, `${bt} · ${size}`)],
       [h('p', { class: 'eyebrow' }, `Meet ${who} · ${size}`), h('h1', { class: 'big sm' }, `${bt}. A ${pos} sleeper.`)],
@@ -641,11 +645,11 @@ function results() {
   const chaps = []; stats.forEach(([r, s]) => { if (r.tech) return; let c = chaps.find(x => x.name === r.chapter); if (!c) chaps.push(c = { name: r.chapter, n: 0, ans: 0, val: 0 }); c.n++; if (s.n) c.ans++; if (s.conf === 'valid') c.val++; });
   $('chap').replaceChildren(...chaps.map(c => h('div', { class: 'chrow' }, h('span', null, c.name), h('div', { class: 'chbar', role: 'img', 'aria-label': `${c.val} validated, ${c.ans} answered of ${c.n}` }, h('i', { class: 'ans', style: `width:${pc(c.ans / c.n)}%` }), h('i', { class: 'val', style: `width:${pc(c.val / c.n)}%` })), h('em', null, `${c.val}/${c.n}`))));
   $('sum').replaceChildren(...tiles([[String(sc.length), sc.length === 1 ? 'player' : 'players'], [String(p.total), 'answers']]).children);
-  const pcards = PRESETS.map(pre => h('div', { class: 'dcard pcard' }, h('b', { class: 'pname' }, pre.body_type), h('span', { class: 'psize' }, `${pre.sleep_position} sleeper · ${pre.example_size}`),
-    [['Top layer', 0], ['Coils', 3]].map(([label, from]) => { const ss = [0, 1, 2].map(j => [BY_ID[presetId(pre, from + j)], stat(BY_ID[presetId(pre, from + j)])]), ok = ss.filter(x => x[1].conf === 'valid').length;
+  const pcards = PRESETS.map(pre => h('div', { class: 'dcard pcard' }, h('b', { class: 'pname' }, pre.body_type), h('span', { class: 'psize' }, `${pre.example_size} · usually sleeps on the ${pre.sleep_position.toLowerCase()}`),
+    POSITIONS.map(pos => [h('b', { class: 'ppos' }, pos + ' sleeper'), [['Top layer', 0], ['Coils', 3]].map(([label, from]) => { const ss = [0, 1, 2].map(j => [BY_ID[presetId(pre, from + j, pos)], stat(BY_ID[presetId(pre, from + j, pos)])]), ok = ss.filter(x => x[1].conf === 'valid').length;
       return h('div', { class: 'pline' }, h('em', null, label),
-        h('div', { class: 'pchips' }, ss.map(([r, s]) => h('span', { class: s.n ? 'f' + (s.team + (r.sup ? 1 : 0)) : 'fx' }, h('i', null, r.zone), s.n ? feelName(r, s.team) : r.current_value))),
-        h('span', { class: 'pill ' + (ok === 3 ? 'strong' : '') }, ok === 3 ? 'Confirmed' : ss.some(x => x[1].n) ? `${ok} of 3` : 'Draft')); })));
+        h('div', { class: 'pchips' }, ss.map(([r, s]) => h('span', { class: s.n ? 'f' + (s.team + (r.sup ? 1 : 0)) : 'fx' }, h('i', null, r.zone), s.n ? feelName(r, s.team) : r.current_value || '–'))),
+        h('span', { class: 'pill ' + (ok === 3 ? 'strong' : '') }, ok === 3 ? 'Confirmed' : ss.some(x => x[1].n) ? `${ok} of 3` : pos === pre.sleep_position ? 'Draft' : 'Open')); })])));
   $('presets').replaceChildren(...(S.showP ? pcards : pcards.slice(0, 4)));
   $('presets-more').hidden = !!S.showP;
   $('chips').replaceChildren(...Object.keys(FILTERS).map(f => h('button', { type: 'button', 'aria-pressed': S.filter === f ? 'true' : 'false', onclick: () => { S.filter = f; S.showN = 5; results(); } }, f)));
@@ -687,9 +691,10 @@ function voteRows() {
 function presetRows() {
   const cols = ['preset_id', 'body_type', 'sleep_position', 'example_size', ...PARTS.map(x => x[1]), 'pillow'];
   const out = [[...cols, ...PARTS.map(x => 'team_' + x[1]), 'team_notes']];
-  PRESETS.forEach(pre => { const ss = PARTS.map((x, k) => stat(BY_ID[presetId(pre, k)]));
-    out.push([...cols.map(c => pre[c] == null ? '' : pre[c]), ...ss.map((s, k) => s.n ? feelName(BY_ID[presetId(pre, k)], s.team) : ''),
-      `Team game: ${ss.reduce((t, s) => t + s.n, 0)} answers, ${ss.filter(s => s.conf === 'valid').length} of 6 parts confirmed.`]); });
+  PRESETS.forEach(pre => POSITIONS.forEach(pos => { const own = pos === pre.sleep_position, ss = PARTS.map((x, k) => stat(BY_ID[presetId(pre, k, pos)]));
+    out.push([...cols.map(c => c === 'sleep_position' ? pos : c === 'preset_id' ? pre.preset_id + (own ? '' : '-' + pos.toUpperCase()) : !own && (c === 'pillow' || c.startsWith('comfort_') || c.startsWith('support_')) ? '' : pre[c] == null ? '' : pre[c]),
+      ...ss.map((s, k) => s.n ? feelName(BY_ID[presetId(pre, k, pos)], s.team) : ''),
+      `${own ? 'Usual position. ' : 'Second position. '}Team game: ${ss.reduce((t, s) => t + s.n, 0)} answers, ${ss.filter(s => s.conf === 'valid').length} of 6 parts confirmed.`]); }));
   return out;
 }
 const csvSafe = v => { let t = String(v); if (typeof v !== 'number' && /^[=+\-@\t\r]/.test(t)) t = "'" + t; return /[",\n\r]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t; };

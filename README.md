@@ -34,8 +34,9 @@ To wipe every answer and start fresh, run `truncate table public.votes;` in the 
   cannot decide a rule.
 - Team weight = the median of all answers in feel steps (one step is Medium to Plush), converted to
   the rule table's unit. Proposed rules use the 0 to 3 strength scale.
-- 137 questions are asked: 77 rules from the rule table, plus the six parts (top layer and coils under shoulders,
-  hips and legs) of each of the ten body type presets from the table's "Body type presets" sheet. 23 technical rules and
+- 257 questions are asked: 77 rules from the rule table, plus the six parts (top layer and coils under shoulders,
+  hips and legs) of each of the ten body types from the table's "Body type presets" sheet, in each of the three
+  sleeping positions (ids like `PRE-01-CS` for the body type's own position, `PRE-01-BACK-CS` for the others). 23 technical rules and
   the 7 construction rules are not asked: the game assumes the top model, three zones a side and two sides. Spine
   alignment rules are asked as plain yes or no plus "how much"; strength 2 of 3 equals the drafted value.
 - The Team page players see shows progress only. The full results (presets, every rule, Excel and CSV) are at `#data`.
