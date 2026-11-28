@@ -534,6 +534,38 @@ img { -webkit-user-drag: none; pointer-events: none; }
   .zone { padding: 12px 12px 14px; gap: 10px; } .zone .trio.tight .opt { min-height: 48px; }
   .field { font-size: 17px; }
 }
+
+/* Opening page: title above, the twelve body types lined up across the bottom at true relative height */
+.hero-card, .is-intro .hero-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+.cast { order: 0; height: clamp(140px, 26vh, 220px); padding: 10px 16px 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); align-items: stretch; justify-content: stretch; gap: 0; }
+.cast span { position: relative; height: 100%; min-width: 0; display: flex; align-items: flex-end; justify-content: center; }
+.cast img, .cast img:nth-child(even) { width: auto; max-width: none; min-height: 0; margin: 0; flex: none; object-fit: contain; object-position: bottom; filter: drop-shadow(0 6px 5px rgb(60 20 40 / .16)); }
+@media (min-width: 900px) { .cast { height: clamp(220px, 32vh, 340px); padding-inline: 3%; } }
+@media (min-width: 1080px) {
+  .is-intro .panel { min-height: 0; align-content: start; gap: 22px; }
+  .hero-card { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .hero-copy { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); column-gap: 56px; align-items: end; }
+  .hero-copy > .eyebrow, .hero-copy > .big { grid-column: 1; } .hero-copy > .lead, .hero-copy > .row, .hero-copy > .name-msg, .hero-copy > .link, .hero-copy > .back-names { grid-column: 2; }
+  .hero-copy > .big { grid-row: 2 / span 4; align-self: end; } .big.xl { font-size: clamp(64px, 6vw, 104px); }
+  .cast { order: 0; height: clamp(260px, 33vh, 380px); padding-inline: 6%; }
+}
+/* Desktop stage: the glass stacks that shuffle with every answer are back, and the person stands in front of them */
+@media (min-width: 1080px) {
+  .play { grid-template-rows: auto auto 1fr; }
+  .panel { grid-row: 1 / span 3; }
+  .stage { display: block; grid-column: 2; grid-row: 2; position: relative; inset: auto; z-index: 0; height: clamp(400px, calc(100dvh - 400px), 680px); overflow: hidden; isolation: isolate; border-radius: var(--r-l); background: var(--pillow); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5); }
+  .is-intro .stage { display: none; }
+  .side { grid-row: 3; position: static; }
+  .stage .stack, body.team .stage .stack { position: absolute; width: 96%; height: auto; aspect-ratio: 1; transform: none; z-index: 0; }
+  .stage .stack.k1 { left: -38%; top: -16%; } .stage .stack.k2 { left: 40%; top: 20%; } .stage .stack.k3 { left: -22%; top: 62%; }
+  .stage-who { position: absolute; inset: 0; z-index: 1; }
+  .stage-who .art { height: 100%; background: none; box-shadow: none; border-radius: 0; overflow: visible; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; padding-top: 22px; animation: rise .45s var(--ease) both; }
+  .stage-who .art .g { display: none; }
+  .stage-who .art .cap { padding: 10px 18px 18px; text-align: center; justify-items: center; background: linear-gradient(rgb(255 247 241 / 0), rgb(255 247 241 / .92) 45%); }
+  .stage-who .art .cap b { font-size: 38px; } .stage-who .art .cap span { font-size: 16px; } .stage-who .art .cap em { font-size: 15px; }
+  .qhead { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .stage-who .art { animation: none; } }
 </style>
 
 <header class="top wrap">
@@ -548,7 +580,6 @@ img { -webkit-user-drag: none; pointer-events: none; }
 </header>
 <div class="banner wrap" id="banner" hidden></div>
 
-<div class="stage" id="stage" aria-hidden="true"><div class="stack k1"></div><div class="stack k2"></div><div class="stack k3"></div></div>
 <nav class="nav tabs" aria-label="Sections"><button type="button" data-go="play">Play</button><button type="button" data-go="results">Team</button><button type="button" data-go="how">How it works</button></nav>
 <main>
   <section class="play" id="v-play">
@@ -557,6 +588,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
       <div class="pulse"><div class="meter" role="img" id="meter" aria-label="Team progress"><i class="a" id="m-a" style="width:0"></i><i class="v" id="m-v" style="width:0"></i></div><span id="pulse">Loading the team's answers</span></div>
       <div class="pips" id="pips"></div>
     </div>
+    <div class="stage" id="stage"><div class="stack k1" aria-hidden="true"></div><div class="stack k2" aria-hidden="true"></div><div class="stack k3" aria-hidden="true"></div><div class="stage-who" id="stage-who"></div></div>
     <div class="panel" id="panel"></div>
     <aside class="side" aria-label="Leaderboard"><h2 class="h2">Leaderboard</h2><ol class="board" id="side-board"></ol></aside>
   </section>

@@ -534,6 +534,38 @@ img { -webkit-user-drag: none; pointer-events: none; }
   .zone { padding: 12px 12px 14px; gap: 10px; } .zone .trio.tight .opt { min-height: 48px; }
   .field { font-size: 17px; }
 }
+
+/* Opening page: title above, the twelve body types lined up across the bottom at true relative height */
+.hero-card, .is-intro .hero-card { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; align-items: start; }
+.cast { order: 0; height: clamp(140px, 26vh, 220px); padding: 10px 16px 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); align-items: stretch; justify-content: stretch; gap: 0; }
+.cast span { position: relative; height: 100%; min-width: 0; display: flex; align-items: flex-end; justify-content: center; }
+.cast img, .cast img:nth-child(even) { width: auto; max-width: none; min-height: 0; margin: 0; flex: none; object-fit: contain; object-position: bottom; filter: drop-shadow(0 6px 5px rgb(60 20 40 / .16)); }
+@media (min-width: 900px) { .cast { height: clamp(220px, 32vh, 340px); padding-inline: 3%; } }
+@media (min-width: 1080px) {
+  .is-intro .panel { min-height: 0; align-content: start; gap: 22px; }
+  .hero-card { grid-template-columns: minmax(0, 1fr); gap: 26px; }
+  .hero-copy { grid-template-columns: minmax(0, 1.2fr) minmax(0, .8fr); column-gap: 56px; align-items: end; }
+  .hero-copy > .eyebrow, .hero-copy > .big { grid-column: 1; } .hero-copy > .lead, .hero-copy > .row, .hero-copy > .name-msg, .hero-copy > .link, .hero-copy > .back-names { grid-column: 2; }
+  .hero-copy > .big { grid-row: 2 / span 4; align-self: end; } .big.xl { font-size: clamp(64px, 6vw, 104px); }
+  .cast { order: 0; height: clamp(260px, 33vh, 380px); padding-inline: 6%; }
+}
+/* Desktop stage: the glass stacks that shuffle with every answer are back, and the person stands in front of them */
+@media (min-width: 1080px) {
+  .play { grid-template-rows: auto auto 1fr; }
+  .panel { grid-row: 1 / span 3; }
+  .stage { display: block; grid-column: 2; grid-row: 2; position: relative; inset: auto; z-index: 0; height: clamp(400px, calc(100dvh - 400px), 680px); overflow: hidden; isolation: isolate; border-radius: var(--r-l); background: var(--pillow); box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5); }
+  .is-intro .stage { display: none; }
+  .side { grid-row: 3; position: static; }
+  .stage .stack, body.team .stage .stack { position: absolute; width: 96%; height: auto; aspect-ratio: 1; transform: none; z-index: 0; }
+  .stage .stack.k1 { left: -38%; top: -16%; } .stage .stack.k2 { left: 40%; top: 20%; } .stage .stack.k3 { left: -22%; top: 62%; }
+  .stage-who { position: absolute; inset: 0; z-index: 1; }
+  .stage-who .art { height: 100%; background: none; box-shadow: none; border-radius: 0; overflow: visible; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; padding-top: 22px; animation: rise .45s var(--ease) both; }
+  .stage-who .art .g { display: none; }
+  .stage-who .art .cap { padding: 10px 18px 18px; text-align: center; justify-items: center; background: linear-gradient(rgb(255 247 241 / 0), rgb(255 247 241 / .92) 45%); }
+  .stage-who .art .cap b { font-size: 38px; } .stage-who .art .cap span { font-size: 16px; } .stage-who .art .cap em { font-size: 15px; }
+  .qhead { grid-template-columns: minmax(0, 1fr); }
+}
+@media (prefers-reduced-motion: reduce) { .stage-who .art { animation: none; } }
 </style>
 
 <header class="top wrap">
@@ -548,7 +580,6 @@ img { -webkit-user-drag: none; pointer-events: none; }
 </header>
 <div class="banner wrap" id="banner" hidden></div>
 
-<div class="stage" id="stage" aria-hidden="true"><div class="stack k1"></div><div class="stack k2"></div><div class="stack k3"></div></div>
 <nav class="nav tabs" aria-label="Sections"><button type="button" data-go="play">Play</button><button type="button" data-go="results">Team</button><button type="button" data-go="how">How it works</button></nav>
 <main>
   <section class="play" id="v-play">
@@ -557,6 +588,7 @@ img { -webkit-user-drag: none; pointer-events: none; }
       <div class="pulse"><div class="meter" role="img" id="meter" aria-label="Team progress"><i class="a" id="m-a" style="width:0"></i><i class="v" id="m-v" style="width:0"></i></div><span id="pulse">Loading the team's answers</span></div>
       <div class="pips" id="pips"></div>
     </div>
+    <div class="stage" id="stage"><div class="stack k1" aria-hidden="true"></div><div class="stack k2" aria-hidden="true"></div><div class="stack k3" aria-hidden="true"></div><div class="stage-who" id="stage-who"></div></div>
     <div class="panel" id="panel"></div>
     <aside class="side" aria-label="Leaderboard"><h2 class="h2">Leaderboard</h2><ol class="board" id="side-board"></ol></aside>
   </section>
@@ -741,6 +773,9 @@ const NEUTRAL = ['11w', '11m', '02w', '02m'], NO_PERSON = new Set(['CHK-ALN-01',
   if (r.p) r.p = [r.p[0], r.p[1].replace(/\btheir\b/, c.she ? 'her' : 'his')];
   r.general = !!r.p && (r.p[0] === 'frame' || r.p[0] === 'build') && r.kind === 'feel';
 }); }
+/* the opening line-up: one person per body type, drawn at true relative height (example_size is "5 ft 6 in, 130 lb") */
+const LINEUP = ['01w', '04w', '03w', '02w', '12m', '05w', '11m', '08m', '07w', '09m', '06m', '10m'];
+const tallIn = id => { const m = /(\d+) ft (\d+) in/.exec(castInfo(id).size); return m ? +m[1] * 12 + +m[2] : 68; };
 function artFor(r) {
   if (!r.cast) return null;
   if (S.cur.artEl && S.cur.artId === r.cast) return S.cur.artEl;
@@ -1049,14 +1084,15 @@ function pulse() {
 }
 
 /* ---------- sound and touch ---------- */
-let AC = null, muted = ls.get('tb-mute') === true, acStuck = 0;
+let AC = null, muted = ls.get('tb-mute') === true, acStuck = 0, acSince = 0;
 /* Phones pause the audio engine (screen lock, a call, switching apps) and sometimes never give it back.
    Every tap asks for it again, and after a few taps with no luck a fresh engine replaces the broken one. */
 function audio() {
   const make = () => { AC = new (window.AudioContext || window.webkitAudioContext)(); MG = FG = null; acStuck = 0; if (musT) musWire(); };
   if (!AC || AC.state === 'closed') make();
   if (AC.state !== 'running') {
-    if (++acStuck > 5) { try { AC.close(); } catch (e) {} make(); }
+    if (!acStuck) acSince = Date.now();
+    if (++acStuck > 5 && Date.now() - acSince > 2500) { try { AC.close(); } catch (e) {} make(); }
     const p = AC.resume(); if (p && p.catch) p.catch(() => {});
   } else acStuck = 0;
   return AC;
@@ -1138,15 +1174,20 @@ function musStop() { clearInterval(musT); musT = 0; if (MG && AC) MG.gain.setTar
 function setMus() { const b = $('mus'); b.setAttribute('aria-label', musicOn ? 'Music is on' : 'Music is off'); b.setAttribute('aria-pressed', musicOn ? 'true' : 'false'); }
 $('mus').onclick = () => { musicOn = !musicOn; ls.set('tb-music', musicOn); setMus(); musicOn ? musStart() : musStop(); };
 setMus();
-addEventListener('pointerdown', () => { try { if (musicOn && !musT) musStart(); else if (AC && AC.state !== 'running' && (musicOn || !muted)) audio(); } catch (e) {} }, { passive: true });
-addEventListener('keydown', function firstK() { removeEventListener('keydown', firstK); if (musicOn) musStart(); });
+/* Only a finished tap (not the first touch) may start sound on phones, so every kind of tap or key wakes it.
+   The phone's silent switch still mutes the game, like any other game. */
+function wake() { if (!musicOn && muted) return; try { if (musicOn && !musT) musStart(); else if (AC && AC.state !== 'running') audio(); } catch (e) {} }
+['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, wake, { passive: true, capture: true }));
 document.addEventListener('visibilitychange', () => { if (!AC || !musT || !MG) return; if (!document.hidden && AC.state !== 'running') { const p = AC.resume(); if (p && p.catch) p.catch(() => {}); } if (document.hidden) MG.gain.setTargetAtTime(0.0001, AC.currentTime, .1); else { musNext = Math.max(musNext, AC.currentTime + .1); MG.gain.setTargetAtTime(.55, AC.currentTime, .4); } });
 function pop(text) { const e = h('div', { class: 'pop' }, text); $('hud').append(e); setTimeout(() => e.remove(), 1400); const c = $('cnt'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
 function countUp(el, to) { const t0 = performance.now(), dur = 900; if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.firstChild.nodeValue = String(to); return; } (function f(now) { const k = Math.min(1, (now - t0) / dur); el.firstChild.nodeValue = String(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(f); })(t0); }
 
 /* ---------- play views ---------- */
 const panel = $('panel');
-function show(...kids) { panel.classList.toggle('still', !!show.keep); show.keep = false; panel.replaceChildren(...kids.flat(3).filter(Boolean)); }
+const WIDE = matchMedia('(min-width: 1080px)');
+function who(el) { const w = $('stage-who'); if (el ? w.firstChild !== el : w.firstChild) w.replaceChildren(...(el ? [el] : [])); }
+WIDE.addEventListener('change', () => { if (S.cur && (S.phase === 'q' || S.phase === 'reveal')) { show.keep = true; renderQ(); } });
+function show(...kids) { if (!show.who) who(null); show.who = false; panel.classList.toggle('still', !!show.keep); show.keep = false; panel.replaceChildren(...kids.flat(3).filter(Boolean)); }
 function intro() {
   S.phase = 'intro';
   const done = PLAY.filter(r => S.mine[r.rule_id]).length, back = !!S.name && done > 0;
@@ -1163,8 +1204,6 @@ function intro() {
   const chip = t => h('span', null, t);
   $('v-play').classList.add('is-intro');
   show(h('div', { class: 'qcard hero-card' },
-      h('div', { class: 'cast', 'aria-hidden': 'true' }, [['-10%', '-30%', 5, .5], ['34%', '8%', 4, .55], ['66%', '-22%', 3, .5]].map(([l, t, m, a], i) => h('i', { class: 'g', style: `left:${l};top:${t};--r:${[-3, 2, -2][i]}deg;background-color:rgb(${MATS[m]} / ${a})` })),
-        ['01w', '10m', '03w', '08m', '06w'].map(id => h('img', { src: `img/${id}.webp`, alt: '' }))),
       h('div', { class: 'hero-copy' },
         h('p', { class: 'eyebrow' }, 'Sleep Fit Tune-Up'),
         h('h1', { class: 'big xl' }, back ? `Welcome back, ${S.name}.` : 'Fit the bed to the sleeper.'),
@@ -1173,6 +1212,8 @@ function intro() {
         h('p', { class: 'name-msg', id: 'name-msg', role: 'alert', hidden: true }),
         back ? h('button', { class: 'link q', type: 'button', onclick: () => myAnswers() }, 'Review or change my answers') : null,
         h('div', { class: 'back-names', id: 'back-names', hidden: true })),
+      h('div', { class: 'cast', 'aria-hidden': 'true' }, [['-6%', '-40%', 5, .5], ['30%', '-10%', 4, .5], ['62%', '-34%', 3, .5], ['84%', '6%', 2, .45]].map(([l, t, m, a], i) => h('i', { class: 'g', style: `left:${l};top:${t};--r:${[-3, 2, -2, 3][i]}deg;background-color:rgb(${MATS[m]} / ${a})` })),
+        LINEUP.map(id => h('span', null, h('img', { src: `img/${id}.webp`, alt: '', style: `height:${(tallIn(id) / 75 * 100).toFixed(1)}%` })))),
       h('div', { class: 'teaser', 'aria-hidden': 'true' },
         h('div', { class: 'tz back' }, h('b', null, 'Arjun wakes up with a sore neck.'), h('div', { class: 't3' }, chip('Yes'), chip('No'))),
         h('div', { class: 'tz front' }, h('b', null, 'Hana sleeps on the side.'), h('em', null, 'Top zone (shoulders): Medium top layer on Firm support'), h('div', { class: 't3 cyc' }, chip('Softer'), chip('Keep Medium'), chip('Firmer')), h('strong', { class: 'plus' }, '+15')))),
@@ -1283,7 +1324,8 @@ function renderQ() {
     }
   }
   show.keep = !!S.cur.drawn; S.cur.drawn = true;
-  show(h('span', { class: 'why-tag' }, tag), h('div', { class: 'qhead' }, artFor(r), h('div', { class: 'qcard' }, top, h('h2', { class: 'ask' }, ask), sub ? h('p', { class: 'kicker' }, sub) : null)), body,
+  const art = artFor(r), onStage = WIDE.matches && !!art; who(onStage ? art : null); show.who = true;
+  show(h('span', { class: 'why-tag' }, tag), h('div', { class: 'qhead' }, onStage ? null : art, h('div', { class: 'qcard' }, top, h('h2', { class: 'ask' }, ask), sub ? h('p', { class: 'kicker' }, sub) : null)), body,
     h('div', { class: 'mid' }, mid, lock ? null : h('button', { class: 'link q', type: 'button', onclick: skip }, 'Not sure, skip')),
     lock ? (S.cur.bed ? bedReveal() : revealBox(r)) : null);
   if (lock) { const b = $('next-btn'); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }

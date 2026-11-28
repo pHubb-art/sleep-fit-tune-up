@@ -120,6 +120,9 @@ const NEUTRAL = ['11w', '11m', '02w', '02m'], NO_PERSON = new Set(['CHK-ALN-01',
   if (r.p) r.p = [r.p[0], r.p[1].replace(/\btheir\b/, c.she ? 'her' : 'his')];
   r.general = !!r.p && (r.p[0] === 'frame' || r.p[0] === 'build') && r.kind === 'feel';
 }); }
+/* the opening line-up: one person per body type, drawn at true relative height (example_size is "5 ft 6 in, 130 lb") */
+const LINEUP = ['01w', '04w', '03w', '02w', '12m', '05w', '11m', '08m', '07w', '09m', '06m', '10m'];
+const tallIn = id => { const m = /(\d+) ft (\d+) in/.exec(castInfo(id).size); return m ? +m[1] * 12 + +m[2] : 68; };
 function artFor(r) {
   if (!r.cast) return null;
   if (S.cur.artEl && S.cur.artId === r.cast) return S.cur.artEl;
@@ -428,14 +431,15 @@ function pulse() {
 }
 
 /* ---------- sound and touch ---------- */
-let AC = null, muted = ls.get('tb-mute') === true, acStuck = 0;
+let AC = null, muted = ls.get('tb-mute') === true, acStuck = 0, acSince = 0;
 /* Phones pause the audio engine (screen lock, a call, switching apps) and sometimes never give it back.
    Every tap asks for it again, and after a few taps with no luck a fresh engine replaces the broken one. */
 function audio() {
   const make = () => { AC = new (window.AudioContext || window.webkitAudioContext)(); MG = FG = null; acStuck = 0; if (musT) musWire(); };
   if (!AC || AC.state === 'closed') make();
   if (AC.state !== 'running') {
-    if (++acStuck > 5) { try { AC.close(); } catch (e) {} make(); }
+    if (!acStuck) acSince = Date.now();
+    if (++acStuck > 5 && Date.now() - acSince > 2500) { try { AC.close(); } catch (e) {} make(); }
     const p = AC.resume(); if (p && p.catch) p.catch(() => {});
   } else acStuck = 0;
   return AC;
@@ -517,15 +521,20 @@ function musStop() { clearInterval(musT); musT = 0; if (MG && AC) MG.gain.setTar
 function setMus() { const b = $('mus'); b.setAttribute('aria-label', musicOn ? 'Music is on' : 'Music is off'); b.setAttribute('aria-pressed', musicOn ? 'true' : 'false'); }
 $('mus').onclick = () => { musicOn = !musicOn; ls.set('tb-music', musicOn); setMus(); musicOn ? musStart() : musStop(); };
 setMus();
-addEventListener('pointerdown', () => { try { if (musicOn && !musT) musStart(); else if (AC && AC.state !== 'running' && (musicOn || !muted)) audio(); } catch (e) {} }, { passive: true });
-addEventListener('keydown', function firstK() { removeEventListener('keydown', firstK); if (musicOn) musStart(); });
+/* Only a finished tap (not the first touch) may start sound on phones, so every kind of tap or key wakes it.
+   The phone's silent switch still mutes the game, like any other game. */
+function wake() { if (!musicOn && muted) return; try { if (musicOn && !musT) musStart(); else if (AC && AC.state !== 'running') audio(); } catch (e) {} }
+['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, wake, { passive: true, capture: true }));
 document.addEventListener('visibilitychange', () => { if (!AC || !musT || !MG) return; if (!document.hidden && AC.state !== 'running') { const p = AC.resume(); if (p && p.catch) p.catch(() => {}); } if (document.hidden) MG.gain.setTargetAtTime(0.0001, AC.currentTime, .1); else { musNext = Math.max(musNext, AC.currentTime + .1); MG.gain.setTargetAtTime(.55, AC.currentTime, .4); } });
 function pop(text) { const e = h('div', { class: 'pop' }, text); $('hud').append(e); setTimeout(() => e.remove(), 1400); const c = $('cnt'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
 function countUp(el, to) { const t0 = performance.now(), dur = 900; if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.firstChild.nodeValue = String(to); return; } (function f(now) { const k = Math.min(1, (now - t0) / dur); el.firstChild.nodeValue = String(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(f); })(t0); }
 
 /* ---------- play views ---------- */
 const panel = $('panel');
-function show(...kids) { panel.classList.toggle('still', !!show.keep); show.keep = false; panel.replaceChildren(...kids.flat(3).filter(Boolean)); }
+const WIDE = matchMedia('(min-width: 1080px)');
+function who(el) { const w = $('stage-who'); if (el ? w.firstChild !== el : w.firstChild) w.replaceChildren(...(el ? [el] : [])); }
+WIDE.addEventListener('change', () => { if (S.cur && (S.phase === 'q' || S.phase === 'reveal')) { show.keep = true; renderQ(); } });
+function show(...kids) { if (!show.who) who(null); show.who = false; panel.classList.toggle('still', !!show.keep); show.keep = false; panel.replaceChildren(...kids.flat(3).filter(Boolean)); }
 function intro() {
   S.phase = 'intro';
   const done = PLAY.filter(r => S.mine[r.rule_id]).length, back = !!S.name && done > 0;
@@ -542,8 +551,6 @@ function intro() {
   const chip = t => h('span', null, t);
   $('v-play').classList.add('is-intro');
   show(h('div', { class: 'qcard hero-card' },
-      h('div', { class: 'cast', 'aria-hidden': 'true' }, [['-10%', '-30%', 5, .5], ['34%', '8%', 4, .55], ['66%', '-22%', 3, .5]].map(([l, t, m, a], i) => h('i', { class: 'g', style: `left:${l};top:${t};--r:${[-3, 2, -2][i]}deg;background-color:rgb(${MATS[m]} / ${a})` })),
-        ['01w', '10m', '03w', '08m', '06w'].map(id => h('img', { src: `img/${id}.webp`, alt: '' }))),
       h('div', { class: 'hero-copy' },
         h('p', { class: 'eyebrow' }, 'Sleep Fit Tune-Up'),
         h('h1', { class: 'big xl' }, back ? `Welcome back, ${S.name}.` : 'Fit the bed to the sleeper.'),
@@ -552,6 +559,8 @@ function intro() {
         h('p', { class: 'name-msg', id: 'name-msg', role: 'alert', hidden: true }),
         back ? h('button', { class: 'link q', type: 'button', onclick: () => myAnswers() }, 'Review or change my answers') : null,
         h('div', { class: 'back-names', id: 'back-names', hidden: true })),
+      h('div', { class: 'cast', 'aria-hidden': 'true' }, [['-6%', '-40%', 5, .5], ['30%', '-10%', 4, .5], ['62%', '-34%', 3, .5], ['84%', '6%', 2, .45]].map(([l, t, m, a], i) => h('i', { class: 'g', style: `left:${l};top:${t};--r:${[-3, 2, -2, 3][i]}deg;background-color:rgb(${MATS[m]} / ${a})` })),
+        LINEUP.map(id => h('span', null, h('img', { src: `img/${id}.webp`, alt: '', style: `height:${(tallIn(id) / 75 * 100).toFixed(1)}%` })))),
       h('div', { class: 'teaser', 'aria-hidden': 'true' },
         h('div', { class: 'tz back' }, h('b', null, 'Arjun wakes up with a sore neck.'), h('div', { class: 't3' }, chip('Yes'), chip('No'))),
         h('div', { class: 'tz front' }, h('b', null, 'Hana sleeps on the side.'), h('em', null, 'Top zone (shoulders): Medium top layer on Firm support'), h('div', { class: 't3 cyc' }, chip('Softer'), chip('Keep Medium'), chip('Firmer')), h('strong', { class: 'plus' }, '+15')))),
@@ -662,7 +671,8 @@ function renderQ() {
     }
   }
   show.keep = !!S.cur.drawn; S.cur.drawn = true;
-  show(h('span', { class: 'why-tag' }, tag), h('div', { class: 'qhead' }, artFor(r), h('div', { class: 'qcard' }, top, h('h2', { class: 'ask' }, ask), sub ? h('p', { class: 'kicker' }, sub) : null)), body,
+  const art = artFor(r), onStage = WIDE.matches && !!art; who(onStage ? art : null); show.who = true;
+  show(h('span', { class: 'why-tag' }, tag), h('div', { class: 'qhead' }, onStage ? null : art, h('div', { class: 'qcard' }, top, h('h2', { class: 'ask' }, ask), sub ? h('p', { class: 'kicker' }, sub) : null)), body,
     h('div', { class: 'mid' }, mid, lock ? null : h('button', { class: 'link q', type: 'button', onclick: skip }, 'Not sure, skip')),
     lock ? (S.cur.bed ? bedReveal() : revealBox(r)) : null);
   if (lock) { const b = $('next-btn'); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
