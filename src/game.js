@@ -350,7 +350,7 @@ function sendBox() {
   const copy = () => { const done = () => { msg.textContent = 'Copied. Paste it in a message to the game owner.'; }; try { navigator.clipboard.writeText(ta.value).then(done, () => { ta.select(); msg.textContent = 'Select all and copy it.'; }); } catch (e) { ta.select(); msg.textContent = 'Select all and copy it.'; } };
   return h('div', { class: 'reveal' }, h('h3', null, 'Send my answers'), h('p', null, 'Your answers are not reaching the team from this device. Copy this code and send it to the game owner.'), h('div', { class: 'row' }, ta, h('button', { class: 'btn', type: 'button', onclick: copy }, 'Copy code'), msg));
 }
-function banner(t) { const b = $('banner'); b.textContent = t || ''; b.hidden = !t; }
+function banner(t) { const b = $('banner'); b.textContent = t || ''; b.hidden = !t; try { fit(); } catch (e) {} }
 function ingest(docs) {
   const team = {};
   for (const d of docs) { const x = d.data() || {}; team[d.id] = { name: typeof x.name === 'string' ? x.name.slice(0, 40) : '', a: (x.a && typeof x.a === 'object') ? x.a : {} }; }
@@ -420,8 +420,8 @@ function pulse() {
   $('cnt').firstChild.nodeValue = String(S.phase === 'intro' ? 0 : full ? ROUND : inRound + (S.phase === 'q' ? 1 : 0));
   const filled = S.phase === 'intro' ? 0 : full ? ROUND : inRound;
   [...$('pips').children].forEach((e, i) => e.classList.toggle('on', i < filled));
-  const me = S.uid && scores().find(x => x.me);
-  $('rnd').textContent = `Round ${Math.floor((S.session - (full ? 1 : 0)) / ROUND) + 1}${me ? ` · ${me.pts} points` : ''}`;
+  const sc0 = scores(), me = S.uid && sc0.find(x => x.me);
+  $('rnd').textContent = `Round ${Math.floor((S.session - (full ? 1 : 0)) / ROUND) + 1}${me ? ` · ${me.pts} points` : ''}${me && sc0.length > 1 ? ` · #${sc0.indexOf(me) + 1} of ${sc0.length}` : ''}`;
   if (S.mode === 'loading') return;
   const p = progress();
   $('m-a').style.width = pc(p.ans / p.N) + '%'; $('m-v').style.width = (p.tuned * 100).toFixed(1) + '%';
@@ -532,9 +532,30 @@ function countUp(el, to) { const t0 = performance.now(), dur = 900; if (matchMed
 /* ---------- play views ---------- */
 const panel = $('panel');
 const WIDE = matchMedia('(min-width: 1080px)');
+/* big screens: the whole game is drawn on one canvas (1440 by 860) and scaled to the window, so every screen fits without scrolling
+   on a small laptop and fills a 32 inch display. Phones and tablets keep their natural size. */
+function fit() {
+  const R = document.documentElement, on = innerWidth >= 1080, z = on ? Math.max(.62, Math.min(2.4, innerWidth / 1440, innerHeight / 860)) : 1;
+  R.style.zoom = on ? String(z) : ''; R.classList.toggle('fit', on);
+  const top = document.querySelector('main').offsetTop, tabs = document.querySelector('.tabs'), th = tabs && getComputedStyle(tabs).display !== 'none' ? innerHeight - tabs.getBoundingClientRect().top + 6 : 0;
+  R.style.setProperty('--P', Math.floor(innerHeight / z - top - th) + 'px');
+}
+addEventListener('resize', fit); fit(); setTimeout(fit, 300);
 function who(el) { const w = $('stage-who'); if (el ? w.firstChild !== el : w.firstChild) w.replaceChildren(...(el ? [el] : [])); }
 WIDE.addEventListener('change', () => { if (S.cur && (S.phase === 'q' || S.phase === 'reveal')) { show.keep = true; renderQ(); } });
-function show(...kids) { if (!show.who) who(null); show.who = false; panel.classList.toggle('still', !!show.keep); show.keep = false; panel.replaceChildren(...kids.flat(3).filter(Boolean)); }
+function show(...kids) { if (!show.who) who(null); show.who = false; $('v-play').classList.toggle('is-round', S.phase === 'round'); panel.classList.toggle('still', !!show.keep); show.keep = false; panel.replaceChildren(...kids.flat(3).filter(Boolean)); }
+/* start screen: a row of sample questions being answered, one tap after another */
+const DEMO = [['Sam sleeps on the side.', ['Softer', 'Keep', 'Firmer']], ['Arjun wakes up with a sore neck.', ['Yes', 'No']], ['Nia carries her weight in the hips.', ['Softer', 'Keep', 'Firmer']], ['Kai sleeps on the back.', ['Plush', 'Medium', 'Firm']]];
+function demoRun(root) {
+  const cards = [...root.children], press = (c, k) => { const ch = [...c.querySelectorAll('.dchips span')]; ch.forEach((x, i) => x.classList.toggle('on', i === k % ch.length)); };
+  cards.forEach((c, i) => press(c, i + 1));
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let n = 0; clearInterval(demoRun.t);
+  demoRun.t = setInterval(() => { if (!root.isConnected) return clearInterval(demoRun.t); if (document.hidden) return;
+    const c = cards[n % cards.length], k = n + Math.floor(n / cards.length); n++;
+    c.querySelectorAll('.on').forEach(x => x.classList.remove('on')); c.classList.remove('hit');
+    setTimeout(() => { if (!root.isConnected) return; press(c, k); void c.offsetWidth; c.classList.add('hit'); }, 380); }, 1300);
+}
 function intro() {
   S.phase = 'intro';
   const done = PLAY.filter(r => S.mine[r.rule_id]).length, back = !!S.name && done > 0;
@@ -550,21 +571,21 @@ function intro() {
   S.nameTry = null;
   const chip = t => h('span', null, t);
   $('v-play').classList.add('is-intro');
-  show(h('div', { class: 'qcard hero-card' },
-      h('div', { class: 'hero-copy' },
-        h('p', { class: 'eyebrow' }, 'Sleep Fit Tune-Up'),
-        h('h1', { class: 'big xl' }, back ? `Welcome back, ${S.name}.` : 'Fit the bed to the sleeper.'),
-        h('p', { class: 'lead' }, back ? `${done} of ${PLAY.length} answered. Pick up where the team needs you.` : 'You meet a sleeper. You say how their bed should feel. 20 questions a round.'),
-        h('div', { class: 'row' }, inp, h('button', { class: 'btn', type: 'button', onclick: () => go() }, back ? 'Keep going' : 'Start')),
-        h('p', { class: 'name-msg', id: 'name-msg', role: 'alert', hidden: true }),
-        back ? h('button', { class: 'link q', type: 'button', onclick: () => myAnswers() }, 'Review or change my answers') : null,
-        h('div', { class: 'back-names', id: 'back-names', hidden: true })),
-      h('div', { class: 'cast', 'aria-hidden': 'true' }, [['-6%', '-40%', 5, .5], ['30%', '-10%', 4, .5], ['62%', '-34%', 3, .5], ['84%', '6%', 2, .45]].map(([l, t, m, a], i) => h('i', { class: 'g', style: `left:${l};top:${t};--r:${[-3, 2, -2, 3][i]}deg;background-color:rgb(${MATS[m]} / ${a})` })),
-        LINEUP.map(id => h('span', null, h('img', { src: `img/${id}.webp`, alt: '', style: `height:${(tallIn(id) / 75 * 100).toFixed(1)}%` })))),
-      h('div', { class: 'teaser', 'aria-hidden': 'true' },
-        h('div', { class: 'tz back' }, h('b', null, 'Arjun wakes up with a sore neck.'), h('div', { class: 't3' }, chip('Yes'), chip('No'))),
-        h('div', { class: 'tz front' }, h('b', null, 'Hana sleeps on the side.'), h('em', null, 'Top zone (shoulders): Medium top layer on Firm support'), h('div', { class: 't3 cyc' }, chip('Softer'), chip('Keep Medium'), chip('Firmer')), h('strong', { class: 'plus' }, '+15')))),
-    h('div', { class: 'intro-stats', id: 'intro-stats' }));
+  const demo = h('div', { class: 'demo', 'aria-hidden': 'true' }, DEMO.map(([q, opts], i) => h('div', { class: 'dq', style: `--r:${[-2, 1.5, -1, 2][i]}deg` }, h('b', null, q), h('div', { class: 'dchips' }, opts.map(chip)), h('strong', { class: 'dplus' }, '+' + [15, 12, 10, 15][i]))));
+  show(h('div', { class: 'intro' }, demo,
+      h('div', { class: 'intro-copy' },
+        h('div', { class: 'intro-title' }, h('p', { class: 'eyebrow' }, 'Sleep Fit Tune-Up'),
+          h('h1', { class: 'big xl' }, back ? `Welcome back, ${S.name}.` : 'Fit the bed to the sleeper.')),
+        h('div', { class: 'intro-go' },
+          h('p', { class: 'lead' }, back ? `${done} of ${PLAY.length} answered. Pick up where the team needs you.` : 'You meet a sleeper. You say how their bed should feel. 20 questions a round.'),
+          h('div', { class: 'row' }, inp, h('button', { class: 'btn', type: 'button', onclick: () => go() }, back ? 'Keep going' : 'Start')),
+          h('p', { class: 'name-msg', id: 'name-msg', role: 'alert', hidden: true }),
+          back ? h('button', { class: 'link q', type: 'button', onclick: () => myAnswers() }, 'Review or change my answers') : null,
+          h('div', { class: 'back-names', id: 'back-names', hidden: true }),
+          h('div', { class: 'intro-stats', id: 'intro-stats' }))),
+      h('div', { class: 'lineup', 'aria-hidden': 'true' }, [['-6%', '-40%', 5, .5], ['30%', '-10%', 4, .5], ['62%', '-34%', 3, .5], ['84%', '6%', 2, .45]].map(([l, t, m, a], i) => h('i', { class: 'g', style: `left:${l};top:${t};--r:${[-3, 2, -2, 3][i]}deg;background-color:rgb(${MATS[m]} / ${a})` })),
+        LINEUP.map(id => h('span', null, h('img', { src: `img/${id}.webp`, alt: '', style: `height:${(tallIn(id) / 75 * 100).toFixed(1)}%` }))))));
+  demoRun(demo);
   if (typing) { panel.classList.add('still'); inp.focus(); }
   pulse();
 }
@@ -590,6 +611,7 @@ function placeWords(r) {
 const layerHint = r => r.layer === 'Support' ? 'The support is the coils or core underneath.' : r.layer.startsWith('Comfort and s') ? 'Top layer and support together.' : 'The top layer is the comfort layer you feel first.';
 const lower1 = t => t.charAt(0).toLowerCase() + t.slice(1);
 function next() {
+  if (S.ptsAt == null) { const me0 = scores().find(x => x.me); S.ptsAt = me0 ? me0.pts : 0; }
   const p = pick();
   if (!p) return allDone();
   /* a few whole-bed screens for variety: a body type in its usual sleeping position is asked as one bed (three zones at once),
@@ -774,19 +796,31 @@ function myStats() {
   return { seen, match, lean };
 }
 function tiles(list) { return h('div', { class: 'tiles' }, list.map(([b, s]) => h('div', { class: 'tile' }, h('b', null, b), h('span', null, s)))); }
-function boardRows(limit) { return scores().slice(0, limit || 99).map(x => h('li', null, h('b', null, x.name + (x.me ? ' (you)' : '')), h('em', null, `${x.n} answers`), h('strong', null, x.pts))); }
+function boardRows(limit) { return scores().slice(0, limit || 99).map(x => h('li', { class: x.me ? 'me' : null }, h('b', null, x.name + (x.me ? ' (you)' : '')), h('em', null, `${x.n} answers`), h('strong', null, x.pts))); }
 function roundEnd() {
   S.phase = 'round';
-  const m = myStats(), left = PLAY.filter(r => !S.mine[r.rule_id]).length, sc = scores(), rank = sc.findIndex(x => x.me), me = sc[rank] || { pts: 0 }, p = progress(), ahead = rank > 0 ? sc[rank - 1] : null;
+  const m = myStats(), mine = PLAY.filter(r => S.mine[r.rule_id]).length, left = PLAY.length - mine, sc = scores(), rank = sc.findIndex(x => x.me), me = sc[rank] || { pts: 0 }, p = progress(), ahead = rank > 0 ? sc[rank - 1] : null;
+  if (S.gainFor !== S.session) { S.gain = Math.max(0, me.pts - (S.ptsAt == null ? me.pts : S.ptsAt)); S.gainFor = S.session; S.ptsAt = me.pts; }
   const score = h('div', { class: 'scoreline' }, '0', h('small', null, 'points'));
-  const place = rank < 0 ? '' : sc.length === 1 ? 'You are the first on the board.' : rank === 0 ? `You lead the board of ${sc.length}.` : `You are #${rank + 1} of ${sc.length}. ${ahead.pts - me.pts + 1} points to pass ${ahead.name}.`;
-  show(
-    h('span', { class: 'why-tag' }, `Round ${S.session / ROUND} done`),
-    h('div', { class: 'qcard' }, score, h('h1', { class: 'h2' }, place), h('ol', { class: 'board' }, boardRows(5))),
-    h('p', { class: 'kicker' }, (m.lean ? `Your style: ${m.lean[0].toLowerCase()}. ` : '') + (m.seen ? `With the team ${pc(m.match / m.seen)}% of the time. ` : '') + (left ? `${left} to go.` : 'Only split ones left.')),
-    sendBox(),
-    h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', id: 'next-btn', onclick: () => { sfx('tap'); next(); } }, 'Keep going'), h('button', { class: 'btn ghost', type: 'button', onclick: () => go('results') }, 'See team results')),
-    h('button', { class: 'link q', type: 'button', onclick: () => myAnswers() }, 'Review or change my answers'));
+  const place = rank < 0 ? 'Round done.' : sc.length === 1 ? 'You are first on the board.' : rank === 0 ? `You lead the board of ${sc.length}.` : `You are #${rank + 1} of ${sc.length}.`;
+  const chase = ahead ? `${ahead.pts - me.pts + 1} points to pass ${ahead.name}.` : sc.length > 1 ? `${me.pts - sc[1].pts} points ahead of ${sc[1].name}.` : 'Invite the team to catch you.';
+  const bar = (label, val, frac) => h('div', { class: 'pbar' }, h('span', null, label), h('b', null, val), h('div', { class: 'track' }, h('i', { style: `--w:${Math.max(0, Math.min(100, frac * 100)).toFixed(1)}%` })));
+  const news = [m.lean ? ['Your style', m.lean[0]] : null, m.seen ? ['With the team', pc(m.match / m.seen) + '%'] : null, ['Still to go', left ? String(left) : 'Split ones']].filter(Boolean);
+  const cols = ['247 169 128', '240 155 184', '242 193 78', '227 166 214', '142 47 94', '247 215 116'];
+  const confetti = h('div', { class: 'confetti', 'aria-hidden': 'true' }, Array.from({ length: 26 }, (_, i) => h('i', { style: `left:${rnd(0, 100).toFixed(1)}%;--d:${rnd(0, .9).toFixed(2)}s;--t:${rnd(1.8, 3.2).toFixed(2)}s;--s:${rnd(10, 26).toFixed(0)}px;--r:${rnd(-200, 200).toFixed(0)}deg;background:rgb(${cols[i % 6]} / ${rnd(.55, .9).toFixed(2)})` })));
+  show(h('div', { class: 'party' }, confetti,
+    h('div', { class: 'party-main' },
+      h('span', { class: 'why-tag' }, `Round ${S.session / ROUND} done`),
+      h('h1', { class: 'big' }, place), h('p', { class: 'lead' }, chase),
+      h('div', { class: 'party-score' }, score, S.gain ? h('strong', { class: 'gain' }, `+${S.gain} this round`) : null),
+      h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', id: 'next-btn', onclick: () => { sfx('tap'); next(); } }, 'Keep going'), h('button', { class: 'btn ghost', type: 'button', onclick: () => go('results') }, 'See team results')),
+      h('button', { class: 'link q', type: 'button', onclick: () => myAnswers() }, 'Review or change my answers')),
+    h('div', { class: 'party-side' },
+      h('div', { class: 'pcard' }, h('span', { class: 'eyebrow' }, 'Progress'),
+        bar('Sleep Fit tuned', p.pct + '%', p.tuned), bar('Your answers', `${mine} of ${PLAY.length}`, mine / PLAY.length), bar('Settled by the team', `${p.val} of ${p.N}`, p.val / p.N),
+        h('div', { class: 'news' }, news.map(([a, b]) => h('div', null, h('span', null, a), h('b', null, b))))),
+      h('div', { class: 'pcard' }, h('span', { class: 'eyebrow' }, 'Leaderboard'), h('ol', { class: 'board' }, boardRows(5))),
+      sendBox())));
   countUp(score, me.pts); if (!celebrate()) sfx('round'); buzz([20, 60, 20, 60, 40]);
   for (let i = 0; i < 4; i++) setTimeout(shuffle, i * 180);
   pulse(); window.scrollTo({ top: 0 });

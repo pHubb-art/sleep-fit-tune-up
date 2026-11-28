@@ -566,6 +566,121 @@ img { -webkit-user-drag: none; pointer-events: none; }
   .qhead { grid-template-columns: minmax(0, 1fr); }
 }
 @media (prefers-reduced-motion: reduce) { .stage-who .art { animation: none; } }
+/* ================= Composition pass =================
+   One spacing scale for everything (Fibonacci: 5 8 13 21 34 55 89) and a type scale on the same numbers.
+   Start screen: answered questions across the top, the title in the middle, the people lined up across the bottom.
+   Big screens are drawn on a 1440 by 860 canvas and scaled to the window (see fit() in the script), so nothing scrolls. */
+:root { --f1: 5px; --f2: 8px; --f3: 13px; --f4: 21px; --f5: 34px; --f6: 55px; --f7: 89px; --r-l: 21px; --r-m: 13px; }
+.panel { gap: var(--f3); } .qhead { gap: var(--f3); } .trio, .duo, .quad { gap: var(--f2); }
+.eyebrow { font-size: 13px; }
+
+/* start screen */
+.is-intro.play { padding: 0; max-width: none; display: block; }
+.is-intro .panel { padding: 0; display: block; }
+.intro { box-sizing: border-box; display: grid; grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; gap: var(--f3); min-height: var(--P, 70dvh); padding-top: var(--f2); }
+.demo { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--f3); padding: var(--f2) var(--gut-r) 0 var(--gut-l); }
+.dq { position: relative; display: grid; gap: var(--f2); align-content: space-between; padding: var(--f3); border-radius: var(--r-m); background: var(--linen); box-shadow: var(--up-s); rotate: var(--r, 0deg); min-width: 0; }
+.dq b { font-family: var(--head); font-weight: 600; font-size: 14px; line-height: 1.2; letter-spacing: -.01em; }
+.dchips { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--f1); }
+.dchips span { position: relative; text-align: center; padding: 7px 2px; border-radius: 9px; font-size: 12px; line-height: 1; white-space: nowrap; box-shadow: var(--up-s); transition: box-shadow .28s var(--ease), scale .28s var(--ease); }
+.dchips span.on { box-shadow: var(--in-s); font-weight: 700; scale: .96; }
+.dplus { position: absolute; right: 8px; top: -9px; padding: 2px 8px; border-radius: 8px; background: var(--ink); color: #fff; font-family: var(--head); font-weight: 600; font-size: 13px; opacity: 0; pointer-events: none; }
+.dq.hit .dplus { animation: dplus 1.25s var(--ease) both; }
+@keyframes dplus { 0% { opacity: 0; translate: 0 8px; scale: .7; } 18% { opacity: 1; translate: 0 0; scale: 1.08; } 70% { opacity: 1; scale: 1; } 100% { opacity: 0; translate: 0 -13px; } }
+.demo .dq:nth-child(n+3) { display: none; }
+.intro-copy { display: grid; gap: var(--f3); align-content: center; padding-inline: var(--gut-l) var(--gut-r); min-width: 0; }
+.intro-title, .intro-go { display: grid; gap: var(--f2); min-width: 0; } .intro-go { gap: var(--f3); }
+.intro .big.xl { font-size: clamp(34px, 10vw, 55px); line-height: 1; } .intro .lead { font-size: 17px; line-height: 1.35; }
+.intro .row { flex-wrap: nowrap; } .intro .row .field { min-width: 0; }
+.intro .back-names { margin-top: 0; }
+.intro-stats { display: flex; flex-wrap: wrap; gap: var(--f2); }
+.intro-stats .istat, .intro-stats .istat.leadt { grid-column: auto; display: flex; align-items: baseline; gap: 6px; padding: 7px 11px; border-radius: 9px; background: var(--linen); box-shadow: var(--in-s); }
+.intro-stats .istat .lab { font-size: 10.5px; } .intro-stats .istat b { font-size: 14px; } .intro-stats .istat span:last-child { display: none; }
+.lineup { position: relative; overflow: hidden; isolation: isolate; background: var(--pillow); height: clamp(120px, 25dvh, 230px); padding: var(--f3) 18px 0; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-template-rows: minmax(0, 1fr); align-items: stretch; }
+.lineup .g { position: absolute; z-index: -1; width: 46%; aspect-ratio: 1; border-radius: 26%; rotate: var(--r, 0deg);
+  background-image: linear-gradient(150deg, rgb(255 255 255 / .5), rgb(255 255 255 / 0) 38%, rgb(255 255 255 / 0) 70%, rgb(80 30 50 / .06));
+  box-shadow: inset 12px 14px 22px -14px rgb(255 255 255 / .9), inset -14px -16px 26px -16px rgb(80 30 50 / .2), 0 26px 36px -24px rgb(80 30 50 / .34); }
+.lineup span { position: relative; height: 100%; min-width: 0; display: flex; align-items: flex-end; justify-content: center; }
+.lineup img { flex: none; width: auto; max-width: none; object-fit: contain; object-position: bottom; filter: drop-shadow(0 6px 5px rgb(60 20 40 / .16)); }
+@media (max-width: 899px) { main:has(.is-intro:not([hidden])) { padding-bottom: 0; } .is-intro.play { padding-top: 0; }
+  .intro-stats { flex-wrap: nowrap; } .intro-stats .istat.leadt .lab { display: none; } .intro-stats .istat { white-space: nowrap; min-width: 0; } .intro-stats .istat b { overflow: hidden; text-overflow: ellipsis; }
+  .lineup { height: clamp(104px, 19dvh, 200px); } .intro .big.xl { font-size: clamp(32px, 9.4vw, 55px); } }
+@media (min-width: 700px) { .demo .dq:nth-child(3) { display: grid; } .dq b { font-size: 17px; } .dchips span { font-size: 14px; padding: 9px 4px; } }
+@media (min-width: 900px) and (max-width: 1079px) { .is-intro.play { max-width: none; } }
+
+/* between rounds */
+.party { position: relative; display: grid; gap: var(--f4); min-width: 0; }
+.party-main, .party-side { display: grid; gap: var(--f3); align-content: start; min-width: 0; }
+.party .big { font-size: clamp(30px, 8vw, 55px); line-height: 1.02; } .party .lead { font-size: 17px; }
+.party-score { display: flex; align-items: flex-end; flex-wrap: wrap; gap: var(--f3); }
+.party .scoreline { font-size: clamp(64px, 20vw, 89px); }
+.gain { align-self: center; padding: 7px 13px; border-radius: 11px; background: var(--ink); color: #fff; font-family: var(--head); font-weight: 600; font-size: 16px; animation: gain .6s .7s var(--ease) both; }
+@keyframes gain { from { opacity: 0; scale: .6; } 60% { scale: 1.08; } }
+.pcard { display: grid; gap: var(--f3); padding: var(--f4); border-radius: var(--r-l); background: var(--linen); box-shadow: var(--up); }
+.pcard .board { background: none; box-shadow: none; padding: 0; max-width: none; }
+.board li.me { font-weight: 700; } .board li.me b::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 3px; background: var(--ink); margin-right: 8px; translate: 0 -1px; }
+.pbar { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--f1) var(--f3); align-items: baseline; }
+.pbar span { font-size: 15px; } .pbar b { font-family: var(--head); font-weight: 600; font-size: 17px; font-variant-numeric: tabular-nums; }
+.track { grid-column: 1 / -1; height: 13px; border-radius: 7px; box-shadow: var(--in-s); overflow: hidden; }
+.track i { display: block; height: 100%; width: var(--w); border-radius: 7px; background: linear-gradient(90deg, var(--apricot), var(--rose)); animation: grow 1.1s .25s var(--ease) both; }
+.pbar:nth-of-type(2) .track i { animation-delay: .4s; background: linear-gradient(90deg, var(--honey), var(--apricot)); } .pbar:nth-of-type(3) .track i { animation-delay: .55s; background: linear-gradient(90deg, var(--rose), var(--mulberry)); }
+@keyframes grow { from { width: 0; } }
+.news { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: var(--f2); }
+.news div { display: grid; gap: 2px; padding: var(--f2) var(--f3); border-radius: 11px; box-shadow: var(--in-s); min-width: 0; } .news span { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--mute); } .news b { font-family: var(--head); font-weight: 600; font-size: 17px; }
+.confetti { position: absolute; inset: -40px 0 0; overflow: hidden; pointer-events: none; z-index: 5; }
+.confetti i { position: absolute; top: -34px; width: var(--s); height: var(--s); border-radius: 28%; animation: fall var(--t) var(--d) cubic-bezier(.2, .6, .4, 1) both; }
+@keyframes fall { 0% { opacity: 0; translate: 0 0; rotate: 0deg; } 8% { opacity: 1; } 80% { opacity: 1; } 100% { opacity: 0; translate: 0 78vh; rotate: var(--r); } }
+@media (prefers-reduced-motion: reduce) { .confetti { display: none; } .track i, .gain, .dq.hit .dplus { animation: none; } }
+.is-round .hud, .is-round .stage, .is-round .side { display: none; }
+@media (max-width: 1079px) { .art { height: clamp(150px, 25dvh, 216px); } }
+
+/* big screens: one canvas, scaled to the window */
+html.fit .top { padding-block: var(--f3); }
+html.fit .play { box-sizing: border-box; height: var(--P); min-height: 0; max-width: 1560px; margin-inline: auto; padding: var(--f5) var(--f6); grid-template-columns: minmax(0, 1fr) 400px; grid-template-rows: auto minmax(0, 1fr); gap: var(--f4) var(--f6); align-items: stretch; }
+html.fit .panel { grid-column: 1; grid-row: 1 / -1; padding: 0; gap: var(--f4); align-content: center; min-height: 0; }
+html.fit .hud { grid-column: 2; grid-row: 1; margin: 0; padding: var(--f4) var(--f4) var(--f5); gap: var(--f2); }
+html.fit .count b { font-size: 55px; } html.fit .count span { font-size: 15px; } html.fit .pulse { font-size: 15px; }
+html.fit .stage { grid-column: 2; grid-row: 2; height: auto; min-height: 0; }
+html.fit .side { display: none; }
+html.fit .big { font-size: 55px; line-height: 1.04; } html.fit .big.sm { font-size: 34px; } html.fit .ask { font-size: 34px; } html.fit .fact { font-size: 21px; } html.fit .kicker, html.fit .reason, html.fit .reveal p { font-size: 17px; }
+html.fit .trio, html.fit .duo, html.fit .quad { gap: var(--f3); }
+html.fit .trio .opt, html.fit .quad .opt { min-height: 89px; padding: var(--f4); } html.fit .duo .opt { min-height: 89px; }
+html.fit .zone .trio.tight .opt { min-height: 46px; padding: var(--f2); }
+html.fit .reveal { padding: var(--f4) var(--f5); gap: var(--f2); } html.fit .reveal h3 { font-size: 26px; }
+html.fit .panel:has(.reveal) .mid, html.fit .panel:has(.reveal) .gen { display: none; }
+html.fit .panel:has(.reveal) { gap: var(--f3); }
+/* start screen on the canvas */
+html.fit .is-intro.play { display: block; padding: 0; max-width: none; }
+html.fit .is-intro .panel { height: 100%; display: block; }
+html.fit .intro { height: 100%; min-height: 0; gap: var(--f4); padding-top: var(--f4); grid-template-rows: auto minmax(0, 1fr) 40%; }
+html.fit .demo { gap: var(--f5); padding: 0 var(--f6); max-width: 1560px; width: 100%; box-sizing: border-box; margin-inline: auto; }
+html.fit .demo .dq { display: grid; padding: var(--f4); border-radius: var(--r-l); box-shadow: var(--up); gap: var(--f3); }
+html.fit .dq b { font-size: 21px; } html.fit .dchips { gap: var(--f2); } html.fit .dchips span { font-size: 15px; padding: 11px 4px; border-radius: 11px; }
+html.fit .dplus { font-size: 17px; padding: 3px 11px; right: 13px; top: -13px; }
+html.fit .intro-copy { grid-template-columns: minmax(0, 1.25fr) minmax(0, .75fr); gap: var(--f6); align-items: center; padding: 0 var(--f6); max-width: 1560px; width: 100%; box-sizing: border-box; margin-inline: auto; }
+html.fit .intro .big.xl { font-size: 89px; line-height: .98; letter-spacing: -.04em; } html.fit .intro .lead { font-size: 21px; }
+html.fit .intro-stats .istat { padding: 8px 13px; } html.fit .intro-stats .istat b { font-size: 16px; } html.fit .intro-stats .istat .lab { font-size: 11px; }
+html.fit .lineup { height: auto; padding: var(--f4) 8% 0; }
+/* between rounds on the canvas */
+html.fit .is-round.play { grid-template-columns: minmax(0, 1fr); }
+html.fit .party { grid-template-columns: minmax(0, 1.1fr) minmax(0, .9fr); gap: var(--f6); align-items: center; }
+html.fit .party .big { font-size: 55px; } html.fit .party .lead { font-size: 21px; } html.fit .party .scoreline { font-size: 144px; } html.fit .party-main { gap: var(--f4); }
+html.fit .gain { font-size: 21px; padding: 8px 21px; } html.fit .pcard { padding: var(--f4) var(--f5); }
+html.fit .panel:has(.zone) { gap: var(--f3); align-content: start; }
+html.fit .panel:has(.zone) .zone { padding: var(--f2) var(--f3); gap: var(--f1); } html.fit .panel:has(.zone) .zone .trio.tight .opt { min-height: 38px; padding: 5px; }
+html.fit .panel:has(.zone) .big { font-size: 34px; } html.fit .panel:has(.zone) .ask { font-size: 26px; } html.fit .panel:has(.zone) .kicker { font-size: 15px; }
+html.fit .pop { right: var(--f4); top: auto; bottom: var(--f5); font-size: 34px; }
+.party .link.q { justify-self: start; }
+@media (max-width: 699px) {
+  .art { height: clamp(112px, 19dvh, 170px); } .art .cap b { font-size: 26px; } .art .cap span { font-size: 14px; } .art .cap em { font-size: 13px; }
+  .panel .big { font-size: clamp(22px, 6.2vw, 28px); line-height: 1.1; } .panel .big.sm { font-size: 21px; }
+  .gen { font-size: 13px; line-height: 1.35; padding: var(--f2) var(--f3); } .fact { font-size: 15px; line-height: 1.3; } .ask { font-size: 21px; }
+  .play:not(.is-intro) .panel { gap: var(--f2); } .why-tag { display: none; }
+  .trio .opt, .quad .opt { min-height: 76px; padding: var(--f3) var(--f2); }
+  .intro .why-tag, .party .why-tag { display: inline-block; } .panel .party .big { font-size: 34px; }
+}
+.lineup { padding-bottom: var(--f2); } html.fit .lineup { padding-bottom: var(--f4); }
+.intro .link.q { justify-self: start; } .demo { padding-top: var(--f3); }
 </style>
 
 <header class="top wrap">
@@ -1003,7 +1118,7 @@ function sendBox() {
   const copy = () => { const done = () => { msg.textContent = 'Copied. Paste it in a message to the game owner.'; }; try { navigator.clipboard.writeText(ta.value).then(done, () => { ta.select(); msg.textContent = 'Select all and copy it.'; }); } catch (e) { ta.select(); msg.textContent = 'Select all and copy it.'; } };
   return h('div', { class: 'reveal' }, h('h3', null, 'Send my answers'), h('p', null, 'Your answers are not reaching the team from this device. Copy this code and send it to the game owner.'), h('div', { class: 'row' }, ta, h('button', { class: 'btn', type: 'button', onclick: copy }, 'Copy code'), msg));
 }
-function banner(t) { const b = $('banner'); b.textContent = t || ''; b.hidden = !t; }
+function banner(t) { const b = $('banner'); b.textContent = t || ''; b.hidden = !t; try { fit(); } catch (e) {} }
 function ingest(docs) {
   const team = {};
   for (const d of docs) { const x = d.data() || {}; team[d.id] = { name: typeof x.name === 'string' ? x.name.slice(0, 40) : '', a: (x.a && typeof x.a === 'object') ? x.a : {} }; }
@@ -1073,8 +1188,8 @@ function pulse() {
   $('cnt').firstChild.nodeValue = String(S.phase === 'intro' ? 0 : full ? ROUND : inRound + (S.phase === 'q' ? 1 : 0));
   const filled = S.phase === 'intro' ? 0 : full ? ROUND : inRound;
   [...$('pips').children].forEach((e, i) => e.classList.toggle('on', i < filled));
-  const me = S.uid && scores().find(x => x.me);
-  $('rnd').textContent = `Round ${Math.floor((S.session - (full ? 1 : 0)) / ROUND) + 1}${me ? ` · ${me.pts} points` : ''}`;
+  const sc0 = scores(), me = S.uid && sc0.find(x => x.me);
+  $('rnd').textContent = `Round ${Math.floor((S.session - (full ? 1 : 0)) / ROUND) + 1}${me ? ` · ${me.pts} points` : ''}${me && sc0.length > 1 ? ` · #${sc0.indexOf(me) + 1} of ${sc0.length}` : ''}`;
   if (S.mode === 'loading') return;
   const p = progress();
   $('m-a').style.width = pc(p.ans / p.N) + '%'; $('m-v').style.width = (p.tuned * 100).toFixed(1) + '%';
@@ -1185,9 +1300,30 @@ function countUp(el, to) { const t0 = performance.now(), dur = 900; if (matchMed
 /* ---------- play views ---------- */
 const panel = $('panel');
 const WIDE = matchMedia('(min-width: 1080px)');
+/* big screens: the whole game is drawn on one canvas (1440 by 860) and scaled to the window, so every screen fits without scrolling
+   on a small laptop and fills a 32 inch display. Phones and tablets keep their natural size. */
+function fit() {
+  const R = document.documentElement, on = innerWidth >= 1080, z = on ? Math.max(.62, Math.min(2.4, innerWidth / 1440, innerHeight / 860)) : 1;
+  R.style.zoom = on ? String(z) : ''; R.classList.toggle('fit', on);
+  const top = document.querySelector('main').offsetTop, tabs = document.querySelector('.tabs'), th = tabs && getComputedStyle(tabs).display !== 'none' ? innerHeight - tabs.getBoundingClientRect().top + 6 : 0;
+  R.style.setProperty('--P', Math.floor(innerHeight / z - top - th) + 'px');
+}
+addEventListener('resize', fit); fit(); setTimeout(fit, 300);
 function who(el) { const w = $('stage-who'); if (el ? w.firstChild !== el : w.firstChild) w.replaceChildren(...(el ? [el] : [])); }
 WIDE.addEventListener('change', () => { if (S.cur && (S.phase === 'q' || S.phase === 'reveal')) { show.keep = true; renderQ(); } });
-function show(...kids) { if (!show.who) who(null); show.who = false; panel.classList.toggle('still', !!show.keep); show.keep = false; panel.replaceChildren(...kids.flat(3).filter(Boolean)); }
+function show(...kids) { if (!show.who) who(null); show.who = false; $('v-play').classList.toggle('is-round', S.phase === 'round'); panel.classList.toggle('still', !!show.keep); show.keep = false; panel.replaceChildren(...kids.flat(3).filter(Boolean)); }
+/* start screen: a row of sample questions being answered, one tap after another */
+const DEMO = [['Sam sleeps on the side.', ['Softer', 'Keep', 'Firmer']], ['Arjun wakes up with a sore neck.', ['Yes', 'No']], ['Nia carries her weight in the hips.', ['Softer', 'Keep', 'Firmer']], ['Kai sleeps on the back.', ['Plush', 'Medium', 'Firm']]];
+function demoRun(root) {
+  const cards = [...root.children], press = (c, k) => { const ch = [...c.querySelectorAll('.dchips span')]; ch.forEach((x, i) => x.classList.toggle('on', i === k % ch.length)); };
+  cards.forEach((c, i) => press(c, i + 1));
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  let n = 0; clearInterval(demoRun.t);
+  demoRun.t = setInterval(() => { if (!root.isConnected) return clearInterval(demoRun.t); if (document.hidden) return;
+    const c = cards[n % cards.length], k = n + Math.floor(n / cards.length); n++;
+    c.querySelectorAll('.on').forEach(x => x.classList.remove('on')); c.classList.remove('hit');
+    setTimeout(() => { if (!root.isConnected) return; press(c, k); void c.offsetWidth; c.classList.add('hit'); }, 380); }, 1300);
+}
 function intro() {
   S.phase = 'intro';
   const done = PLAY.filter(r => S.mine[r.rule_id]).length, back = !!S.name && done > 0;
@@ -1203,21 +1339,21 @@ function intro() {
   S.nameTry = null;
   const chip = t => h('span', null, t);
   $('v-play').classList.add('is-intro');
-  show(h('div', { class: 'qcard hero-card' },
-      h('div', { class: 'hero-copy' },
-        h('p', { class: 'eyebrow' }, 'Sleep Fit Tune-Up'),
-        h('h1', { class: 'big xl' }, back ? `Welcome back, ${S.name}.` : 'Fit the bed to the sleeper.'),
-        h('p', { class: 'lead' }, back ? `${done} of ${PLAY.length} answered. Pick up where the team needs you.` : 'You meet a sleeper. You say how their bed should feel. 20 questions a round.'),
-        h('div', { class: 'row' }, inp, h('button', { class: 'btn', type: 'button', onclick: () => go() }, back ? 'Keep going' : 'Start')),
-        h('p', { class: 'name-msg', id: 'name-msg', role: 'alert', hidden: true }),
-        back ? h('button', { class: 'link q', type: 'button', onclick: () => myAnswers() }, 'Review or change my answers') : null,
-        h('div', { class: 'back-names', id: 'back-names', hidden: true })),
-      h('div', { class: 'cast', 'aria-hidden': 'true' }, [['-6%', '-40%', 5, .5], ['30%', '-10%', 4, .5], ['62%', '-34%', 3, .5], ['84%', '6%', 2, .45]].map(([l, t, m, a], i) => h('i', { class: 'g', style: `left:${l};top:${t};--r:${[-3, 2, -2, 3][i]}deg;background-color:rgb(${MATS[m]} / ${a})` })),
-        LINEUP.map(id => h('span', null, h('img', { src: `img/${id}.webp`, alt: '', style: `height:${(tallIn(id) / 75 * 100).toFixed(1)}%` })))),
-      h('div', { class: 'teaser', 'aria-hidden': 'true' },
-        h('div', { class: 'tz back' }, h('b', null, 'Arjun wakes up with a sore neck.'), h('div', { class: 't3' }, chip('Yes'), chip('No'))),
-        h('div', { class: 'tz front' }, h('b', null, 'Hana sleeps on the side.'), h('em', null, 'Top zone (shoulders): Medium top layer on Firm support'), h('div', { class: 't3 cyc' }, chip('Softer'), chip('Keep Medium'), chip('Firmer')), h('strong', { class: 'plus' }, '+15')))),
-    h('div', { class: 'intro-stats', id: 'intro-stats' }));
+  const demo = h('div', { class: 'demo', 'aria-hidden': 'true' }, DEMO.map(([q, opts], i) => h('div', { class: 'dq', style: `--r:${[-2, 1.5, -1, 2][i]}deg` }, h('b', null, q), h('div', { class: 'dchips' }, opts.map(chip)), h('strong', { class: 'dplus' }, '+' + [15, 12, 10, 15][i]))));
+  show(h('div', { class: 'intro' }, demo,
+      h('div', { class: 'intro-copy' },
+        h('div', { class: 'intro-title' }, h('p', { class: 'eyebrow' }, 'Sleep Fit Tune-Up'),
+          h('h1', { class: 'big xl' }, back ? `Welcome back, ${S.name}.` : 'Fit the bed to the sleeper.')),
+        h('div', { class: 'intro-go' },
+          h('p', { class: 'lead' }, back ? `${done} of ${PLAY.length} answered. Pick up where the team needs you.` : 'You meet a sleeper. You say how their bed should feel. 20 questions a round.'),
+          h('div', { class: 'row' }, inp, h('button', { class: 'btn', type: 'button', onclick: () => go() }, back ? 'Keep going' : 'Start')),
+          h('p', { class: 'name-msg', id: 'name-msg', role: 'alert', hidden: true }),
+          back ? h('button', { class: 'link q', type: 'button', onclick: () => myAnswers() }, 'Review or change my answers') : null,
+          h('div', { class: 'back-names', id: 'back-names', hidden: true }),
+          h('div', { class: 'intro-stats', id: 'intro-stats' }))),
+      h('div', { class: 'lineup', 'aria-hidden': 'true' }, [['-6%', '-40%', 5, .5], ['30%', '-10%', 4, .5], ['62%', '-34%', 3, .5], ['84%', '6%', 2, .45]].map(([l, t, m, a], i) => h('i', { class: 'g', style: `left:${l};top:${t};--r:${[-3, 2, -2, 3][i]}deg;background-color:rgb(${MATS[m]} / ${a})` })),
+        LINEUP.map(id => h('span', null, h('img', { src: `img/${id}.webp`, alt: '', style: `height:${(tallIn(id) / 75 * 100).toFixed(1)}%` }))))));
+  demoRun(demo);
   if (typing) { panel.classList.add('still'); inp.focus(); }
   pulse();
 }
@@ -1243,6 +1379,7 @@ function placeWords(r) {
 const layerHint = r => r.layer === 'Support' ? 'The support is the coils or core underneath.' : r.layer.startsWith('Comfort and s') ? 'Top layer and support together.' : 'The top layer is the comfort layer you feel first.';
 const lower1 = t => t.charAt(0).toLowerCase() + t.slice(1);
 function next() {
+  if (S.ptsAt == null) { const me0 = scores().find(x => x.me); S.ptsAt = me0 ? me0.pts : 0; }
   const p = pick();
   if (!p) return allDone();
   /* a few whole-bed screens for variety: a body type in its usual sleeping position is asked as one bed (three zones at once),
@@ -1427,19 +1564,31 @@ function myStats() {
   return { seen, match, lean };
 }
 function tiles(list) { return h('div', { class: 'tiles' }, list.map(([b, s]) => h('div', { class: 'tile' }, h('b', null, b), h('span', null, s)))); }
-function boardRows(limit) { return scores().slice(0, limit || 99).map(x => h('li', null, h('b', null, x.name + (x.me ? ' (you)' : '')), h('em', null, `${x.n} answers`), h('strong', null, x.pts))); }
+function boardRows(limit) { return scores().slice(0, limit || 99).map(x => h('li', { class: x.me ? 'me' : null }, h('b', null, x.name + (x.me ? ' (you)' : '')), h('em', null, `${x.n} answers`), h('strong', null, x.pts))); }
 function roundEnd() {
   S.phase = 'round';
-  const m = myStats(), left = PLAY.filter(r => !S.mine[r.rule_id]).length, sc = scores(), rank = sc.findIndex(x => x.me), me = sc[rank] || { pts: 0 }, p = progress(), ahead = rank > 0 ? sc[rank - 1] : null;
+  const m = myStats(), mine = PLAY.filter(r => S.mine[r.rule_id]).length, left = PLAY.length - mine, sc = scores(), rank = sc.findIndex(x => x.me), me = sc[rank] || { pts: 0 }, p = progress(), ahead = rank > 0 ? sc[rank - 1] : null;
+  if (S.gainFor !== S.session) { S.gain = Math.max(0, me.pts - (S.ptsAt == null ? me.pts : S.ptsAt)); S.gainFor = S.session; S.ptsAt = me.pts; }
   const score = h('div', { class: 'scoreline' }, '0', h('small', null, 'points'));
-  const place = rank < 0 ? '' : sc.length === 1 ? 'You are the first on the board.' : rank === 0 ? `You lead the board of ${sc.length}.` : `You are #${rank + 1} of ${sc.length}. ${ahead.pts - me.pts + 1} points to pass ${ahead.name}.`;
-  show(
-    h('span', { class: 'why-tag' }, `Round ${S.session / ROUND} done`),
-    h('div', { class: 'qcard' }, score, h('h1', { class: 'h2' }, place), h('ol', { class: 'board' }, boardRows(5))),
-    h('p', { class: 'kicker' }, (m.lean ? `Your style: ${m.lean[0].toLowerCase()}. ` : '') + (m.seen ? `With the team ${pc(m.match / m.seen)}% of the time. ` : '') + (left ? `${left} to go.` : 'Only split ones left.')),
-    sendBox(),
-    h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', id: 'next-btn', onclick: () => { sfx('tap'); next(); } }, 'Keep going'), h('button', { class: 'btn ghost', type: 'button', onclick: () => go('results') }, 'See team results')),
-    h('button', { class: 'link q', type: 'button', onclick: () => myAnswers() }, 'Review or change my answers'));
+  const place = rank < 0 ? 'Round done.' : sc.length === 1 ? 'You are first on the board.' : rank === 0 ? `You lead the board of ${sc.length}.` : `You are #${rank + 1} of ${sc.length}.`;
+  const chase = ahead ? `${ahead.pts - me.pts + 1} points to pass ${ahead.name}.` : sc.length > 1 ? `${me.pts - sc[1].pts} points ahead of ${sc[1].name}.` : 'Invite the team to catch you.';
+  const bar = (label, val, frac) => h('div', { class: 'pbar' }, h('span', null, label), h('b', null, val), h('div', { class: 'track' }, h('i', { style: `--w:${Math.max(0, Math.min(100, frac * 100)).toFixed(1)}%` })));
+  const news = [m.lean ? ['Your style', m.lean[0]] : null, m.seen ? ['With the team', pc(m.match / m.seen) + '%'] : null, ['Still to go', left ? String(left) : 'Split ones']].filter(Boolean);
+  const cols = ['247 169 128', '240 155 184', '242 193 78', '227 166 214', '142 47 94', '247 215 116'];
+  const confetti = h('div', { class: 'confetti', 'aria-hidden': 'true' }, Array.from({ length: 26 }, (_, i) => h('i', { style: `left:${rnd(0, 100).toFixed(1)}%;--d:${rnd(0, .9).toFixed(2)}s;--t:${rnd(1.8, 3.2).toFixed(2)}s;--s:${rnd(10, 26).toFixed(0)}px;--r:${rnd(-200, 200).toFixed(0)}deg;background:rgb(${cols[i % 6]} / ${rnd(.55, .9).toFixed(2)})` })));
+  show(h('div', { class: 'party' }, confetti,
+    h('div', { class: 'party-main' },
+      h('span', { class: 'why-tag' }, `Round ${S.session / ROUND} done`),
+      h('h1', { class: 'big' }, place), h('p', { class: 'lead' }, chase),
+      h('div', { class: 'party-score' }, score, S.gain ? h('strong', { class: 'gain' }, `+${S.gain} this round`) : null),
+      h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', id: 'next-btn', onclick: () => { sfx('tap'); next(); } }, 'Keep going'), h('button', { class: 'btn ghost', type: 'button', onclick: () => go('results') }, 'See team results')),
+      h('button', { class: 'link q', type: 'button', onclick: () => myAnswers() }, 'Review or change my answers')),
+    h('div', { class: 'party-side' },
+      h('div', { class: 'pcard' }, h('span', { class: 'eyebrow' }, 'Progress'),
+        bar('Sleep Fit tuned', p.pct + '%', p.tuned), bar('Your answers', `${mine} of ${PLAY.length}`, mine / PLAY.length), bar('Settled by the team', `${p.val} of ${p.N}`, p.val / p.N),
+        h('div', { class: 'news' }, news.map(([a, b]) => h('div', null, h('span', null, a), h('b', null, b))))),
+      h('div', { class: 'pcard' }, h('span', { class: 'eyebrow' }, 'Leaderboard'), h('ol', { class: 'board' }, boardRows(5))),
+      sendBox())));
   countUp(score, me.pts); if (!celebrate()) sfx('round'); buzz([20, 60, 20, 60, 40]);
   for (let i = 0; i < 4; i++) setTimeout(shuffle, i * 180);
   pulse(); window.scrollTo({ top: 0 });
