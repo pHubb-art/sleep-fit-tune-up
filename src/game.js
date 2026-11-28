@@ -100,6 +100,36 @@ const ALIGN = {
 const SAY = { 'CHK-ALN-01': 'For every sleeper, the bed tests each shoulder and hip combination and keeps the one with the straightest spine.' };
 RULES.forEach(r => { if (ALIGN[r.rule_id]) { r.kind = 'pull'; r.al = ALIGN[r.rule_id]; r.p = r.al.p; } r.say = SAY[r.rule_id]; });
 RULES.forEach(r => { r.tech = r.kind === 'tune' || TECH.has(r.rule_id); });
+/* ---------- the cast: 24 named characters, a woman and a man for each of the twelve body types.
+   Names come from the project's master list (characters/character-names.md). Pictures are img/<id>.webp. ---------- */
+const CAST = { '01w': 'Mei', '01m': 'Paolo', '02w': 'Imani', '02m': 'Theo', '03w': 'Elena', '03m': 'Marcus', '04w': 'Dana', '04m': 'Luis', '05w': 'Nia', '05m': 'Remy', '06w': 'Zuri', '06m': 'Sam',
+  '07w': 'Maya', '07m': 'Jun', '08w': 'Sofia', '08m': 'Nico', '09w': 'Kate', '09m': 'Mateo', '10w': 'Simone', '10m': 'Andre', '11w': 'Hana', '11m': 'Arjun', '12w': 'Priya', '12m': 'Kai' };
+const castInfo = id => { const pre = PRESETS.find(p => p.preset_id.startsWith('PRE-' + id.slice(0, 2))) || {}; return { id, name: CAST[id], bt: pre.body_type || '', size: pre.example_size || '', she: id[2] === 'w' }; };
+/* questions about a body trait get the character who has that trait */
+const TRAIT = { 'FRM-MALE-01': '07m', 'FRM-MALE-02': '07w', 'FRM-MALE-03': '07m', 'FRM-MALE-04': '07w', 'FRM-FEM-01': '03w', 'FRM-FEM-02': '05w', 'SHP-SHO-01': '09m', 'SHP-SHO-02': '09w', 'SHP-HIP-01': '05w', 'SHP-HIP-02': '05m',
+  'SHP-CRV-01': '03w', 'SHP-CRV-02': '05w', 'SHP-CRV-04': '03w', 'SHP-LEG-01': '06m', 'WGT-BMI-01': '12m', 'WGT-BMI-02': '12w', 'WGT-BMI-03': '12m', 'WGT-BMI-04': '12w', 'WGT-BMI-05': '08w', 'WGT-BMI-06': '05m',
+  'NEW-39': '03m', 'NEW-40': '04m', 'NEW-41': '09w', 'NEW-28': '12w' };
+/* every other sleeper question is asked about someone of medium or slim build with the weight spread evenly, so the body does not sway the answer */
+const NEUTRAL = ['11w', '11m', '02w', '02m'], NO_PERSON = new Set(['CHK-ALN-01', 'CHK-ALN-02', 'PIL-GAP-01']);
+{ let k = 0; RULES.forEach(r => {
+  if (r.pre) { const n = r.pre.preset_id.slice(4, 6), pi = Math.max(0, 'SBT'.indexOf(r.pre.preset_id.slice(7, 8))); r.cast = n + ((+n + pi) % 2 ? 'm' : 'w'); }
+  else if (r.tech || NO_PERSON.has(r.rule_id)) return;
+  else r.cast = TRAIT[r.rule_id] || NEUTRAL[k++ % NEUTRAL.length];
+  const c = castInfo(r.cast); r.who = c.name;
+  /* the weight questions keep their original height and weight, so new answers judge the same sleeper as the answers already given */
+  if (r.p) r.p = [r.p[0], r.p[1].replace(/\btheir\b/, c.she ? 'her' : 'his')];
+  r.general = !!r.p && (r.p[0] === 'frame' || r.p[0] === 'build') && r.kind === 'feel';
+}); }
+function artFor(r) {
+  if (!r.cast) return null;
+  if (S.cur.artEl && S.cur.artId === r.cast) return S.cur.artEl;
+  const c = castInfo(r.cast), base = [[-16, -34], [44, -14], [20, 46]];
+  S.cur.artId = r.cast;
+  return S.cur.artEl = h('div', { class: 'art' },
+    base.map((b, i) => h('i', { class: 'g', style: `left:${(b[0] + rnd(-8, 8)).toFixed(1)}%;top:${(b[1] + rnd(-6, 6)).toFixed(1)}%;--r:${rnd(-4, 4).toFixed(1)}deg;background-color:rgb(${MATS[Math.floor(rnd(0, 6))]} / ${[.36, .5, .62][i]})` })),
+    h('img', { src: `img/${c.id}.webp`, alt: `${c.name}: ${c.bt.toLowerCase()}`, decoding: 'async' }),
+    h('div', { class: 'cap' }, h('b', null, c.name), r.p && r.p[0] === 'build' ? null : [h('span', null, c.bt), h('em', null, c.size)]));
+}
 const PLAY = RULES.filter(r => !r.tech);
 const med = a => { const v = [...a].sort((x, y) => x - y), m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
 
@@ -512,6 +542,8 @@ function intro() {
   const chip = t => h('span', null, t);
   $('v-play').classList.add('is-intro');
   show(h('div', { class: 'qcard hero-card' },
+      h('div', { class: 'cast', 'aria-hidden': 'true' }, [['-10%', '-30%', 5, .5], ['34%', '8%', 4, .55], ['66%', '-22%', 3, .5]].map(([l, t, m, a], i) => h('i', { class: 'g', style: `left:${l};top:${t};--r:${[-3, 2, -2][i]}deg;background-color:rgb(${MATS[m]} / ${a})` })),
+        ['01w', '10m', '03w', '08m', '06w'].map(id => h('img', { src: `img/${id}.webp`, alt: '' }))),
       h('div', { class: 'hero-copy' },
         h('p', { class: 'eyebrow' }, 'Sleep Fit Tune-Up'),
         h('h1', { class: 'big xl' }, back ? `Welcome back, ${S.name}.` : 'Fit the bed to the sleeper.'),
@@ -521,8 +553,8 @@ function intro() {
         back ? h('button', { class: 'link q', type: 'button', onclick: () => myAnswers() }, 'Review or change my answers') : null,
         h('div', { class: 'back-names', id: 'back-names', hidden: true })),
       h('div', { class: 'teaser', 'aria-hidden': 'true' },
-        h('div', { class: 'tz back' }, h('b', null, 'Luis wakes up with a sore neck.'), h('div', { class: 't3' }, chip('Yes'), chip('No'))),
-        h('div', { class: 'tz front' }, h('b', null, 'Sam sleeps on the side.'), h('em', null, 'Top zone (shoulders): Medium top layer on Firm support'), h('div', { class: 't3 cyc' }, chip('Softer'), chip('Keep Medium'), chip('Firmer')), h('strong', { class: 'plus' }, '+15')))),
+        h('div', { class: 'tz back' }, h('b', null, 'Arjun wakes up with a sore neck.'), h('div', { class: 't3' }, chip('Yes'), chip('No'))),
+        h('div', { class: 'tz front' }, h('b', null, 'Hana sleeps on the side.'), h('em', null, 'Top zone (shoulders): Medium top layer on Firm support'), h('div', { class: 't3 cyc' }, chip('Softer'), chip('Keep Medium'), chip('Firmer')), h('strong', { class: 'plus' }, '+15')))),
     h('div', { class: 'intro-stats', id: 'intro-stats' }));
   if (typing) { panel.classList.add('still'); inp.focus(); }
   pulse();
@@ -555,7 +587,6 @@ function next() {
      as long as none of its zones has been answered or skipped. Everything else stays a quick one-zone question. */
   if (p.r.kind === 'pair' && p.r.own && !p.again && !p.lap) { const sib = RULES.filter(x => x.pre === p.r.pre); if (sib.every(x => !S.mine[x.rule_id] && !S.skipped.has(x.rule_id))) { p.bed = sib; p.r = sib[0]; p.tag = 'The whole bed'; } }
   const seen = ls.get('tb-seen') || {}; p.va = seen[p.r.rule_id] || 0;
-  p.r.who = NAMES[(NAMES.indexOf(p.r.who) + 1 + Math.floor(Math.random() * (NAMES.length - 1))) % NAMES.length];
   S.phase = 'q'; S.cur = p; p.pend = null; $('v-play').classList.remove('is-intro');
   renderQ(); pulse(); window.scrollTo({ top: 0 });
 }
@@ -574,7 +605,7 @@ function renderQ() {
       const row = e && e.currentTarget && e.currentTarget.parentNode, done = $('bed-done'); if (!row || !done) return renderQ();
       [...row.children].forEach((b, i) => b.setAttribute('aria-pressed', i === x ? 'true' : 'false'));
       const k = S.cur.qb.flat().filter(v => v != null).length; done.disabled = k < 6; done.textContent = k < 6 ? `${k} of 6 picked` : 'Lock it in'; };
-    top = [h('h1', { class: 'big sm' }, `${who} sleeps on the ${pos}.`), h('p', { class: 'fact' }, `${pre.body_type} · ${pre.example_size}`)];
+    top = [h('h1', { class: 'big sm' }, `${who} sleeps on the ${pos}.`)];
     ask = [`Build ${who}’s side of the bed`, `Set up the whole bed for ${who}`, `What would you put under ${who}?`][va % 3];
     sub = `Three zones, head to foot. Pick a top layer and a support for each. Think about where ${who}’s weight sits and how the spine lines up on the ${pos}.`;
     body = [ZONES.map((zn, z) => h('div', { class: 'zone' }, h('h2', { class: 'zname' }, zn[3], h('span', null, zn[2])),
@@ -585,9 +616,9 @@ function renderQ() {
     const pre = r.pre, who = r.who, pos = r.pos.toLowerCase(), size = pre.example_size, bt = pre.body_type, low = bt[0].toLowerCase() + bt.slice(1);
     const qc = lock ? +mineV.c[1] : S.cur.qc, qs = lock ? +mineV.c[2] : S.cur.qs;
     const set = (k, x) => () => { if (S.phase !== 'q') return; S.cur[k] = x; sfx('tap'); buzz(8); if (S.cur.qc != null && S.cur.qs != null) answer('p' + S.cur.qc + S.cur.qs); else renderQ(); };
-    top = [[h('h1', { class: 'big sm' }, `${who} sleeps on the ${pos}.`), h('p', { class: 'fact' }, `${bt} · ${size}`)],
-      [h('p', { class: 'eyebrow' }, `Meet ${who} · ${size}`), h('h1', { class: 'big sm' }, `${bt}. A ${pos} sleeper.`)],
-      [h('h1', { class: 'big sm' }, `Picture ${who}: ${low}.`), h('p', { class: 'fact' }, `Sleeps on the ${pos} · ${size}`)]][va % 3];
+    top = [[h('h1', { class: 'big sm' }, `${who} sleeps on the ${pos}.`)],
+      [h('p', { class: 'eyebrow' }, `Meet ${who}`), h('h1', { class: 'big sm' }, `${who} is a ${pos} sleeper.`)],
+      [h('h1', { class: 'big sm' }, `Tonight ${who} sleeps on the ${pos}.`)]][va % 3];
     ask = [`${zoneFull(r.zone)}: what goes there?`, `Build the ${zoneFull(r.zone).toLowerCase()}`, `What would you put in the ${zoneFull(r.zone).toLowerCase()}?`][(va + (va > 2 ? 1 : 0)) % 3];
     body = [h('h2', { class: 'ask solo' }, 'Top layer'), h('div', { class: 'trio tight' }, COMFORT.map((f, x) => opt('c' + x, f, '', set('qc', x), qc === x))),
       h('h2', { class: 'ask solo' }, 'Support'), h('div', { class: 'trio tight' }, SUPPORT.map((f, x) => opt('s' + x, f, '', set('qs', x), qs === x)))];
@@ -595,7 +626,8 @@ function renderQ() {
   if (r.kind === 'feel' || r.kind === 'pull') {
     const preset = r.p, sized = lock ? mineV.s != null : (pend && pend !== 'same' && pend !== 'no' && !r.fixed);
     /* the starting bed in one short line: what an average back sleeper gets (Medium on top, Firm underneath) */
-    const zoneW = whole(r) ? 'Whole side' : zoneFull(r.zone), start = r.kind === 'feel' ? h('p', { class: 'fact' }, `${zoneW}: Medium top layer on Firm support`) : null, avg = [start, start, start];
+    const zoneW = whole(r) ? 'Whole side' : zoneFull(r.zone), gen = () => r.general ? h('p', { class: 'gen' }, h('b', null, 'A general build question.'), ` Not about one sleep position: assume ${r.who} sleeps in all positions, side, back and stomach.`) : null,
+      mk = () => r.kind === 'feel' ? [gen(), h('p', { class: 'fact' }, `${zoneW} now: Medium top layer on Firm support`)] : null, avg = [mk(), mk(), mk()];
     top = preset
       ? [[h('h1', { class: 'big sm' }, `${r.who} ${preset[1]}.`), avg[0]],
          [h('p', { class: 'eyebrow' }, `Meet ${r.who}`), h('h1', { class: 'big sm' }, `${r.who} ${preset[1]}.`), avg[1]],
@@ -630,7 +662,7 @@ function renderQ() {
     }
   }
   show.keep = !!S.cur.drawn; S.cur.drawn = true;
-  show(h('span', { class: 'why-tag' }, tag), h('div', { class: 'qcard' }, top, h('h2', { class: 'ask' }, ask), sub ? h('p', { class: 'kicker' }, sub) : null), body,
+  show(h('span', { class: 'why-tag' }, tag), h('div', { class: 'qhead' }, artFor(r), h('div', { class: 'qcard' }, top, h('h2', { class: 'ask' }, ask), sub ? h('p', { class: 'kicker' }, sub) : null)), body,
     h('div', { class: 'mid' }, mid, lock ? null : h('button', { class: 'link q', type: 'button', onclick: skip }, 'Not sure, skip')),
     lock ? (S.cur.bed ? bedReveal() : revealBox(r)) : null);
   if (lock) { const b = $('next-btn'); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
@@ -677,10 +709,10 @@ function mineLabel(r, m) {
   return m.c === 'keep' ? 'Yes' : 'No';
 }
 function mineTitle(r) {
-  if (r.kind === 'pair') return [`${r.pre.body_type}, on the ${r.pos.toLowerCase()}`, zoneFull(r.zone)];
-  const aq = AQ[r.rule_id]; if (aq) return [aq[0]('A sleeper'), aq[1]];
+  if (r.kind === 'pair') return [`${r.who} on the ${r.pos.toLowerCase()}`, `${zoneFull(r.zone)} · ${r.pre.body_type}`];
+  const aq = AQ[r.rule_id]; if (aq) return [aq[0](r.who || 'A sleeper'), aq[1]];
   if (r.al && r.al.head) return [r.al.head, ''];
-  if (r.p) return [`A sleeper who ${r.p[1]}`, r.kind === 'feel' ? `${r.layer === 'Support' ? 'Support' : r.layer.startsWith('Comfort and s') ? 'The bed' : 'Top layer'}, ${whole(r) ? 'whole side' : zoneFull(r.zone).toLowerCase()}` : 'Should it count?'];
+  if (r.p) return [`${r.who || 'A sleeper'} ${r.p[1]}`, r.kind === 'feel' ? `${r.layer === 'Support' ? 'Support' : r.layer.startsWith('Comfort and s') ? 'The bed' : 'Top layer'}, ${whole(r) ? 'whole side' : zoneFull(r.zone).toLowerCase()}` : 'Should it count?'];
   return [r.question, r.answer];
 }
 function myAnswers() {

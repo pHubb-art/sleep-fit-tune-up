@@ -21,7 +21,7 @@ print(len(rules), 'rules', len(presets), 'presets', len(out), 'bytes')
 cfg = root/'sleep-fit-game/standalone-config.json'
 conf = json.loads(cfg.read_text()) if cfg.exists() else {'url': '', 'key': ''}
 head = ('<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">'
-        '<meta name="robots" content="noindex"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>'
+        '<meta name="robots" content="noindex"><meta name="theme-color" content="#f3e8df"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Sleep Fit"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}html{background:#f3e8df}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>'
         '<script>window.TB_CONFIG=' + json.dumps(conf) + '</script></head><body>')
 (root/'sleep-fit-game/standalone').mkdir(exist_ok=True)
 (root/'sleep-fit-game/standalone/index.html').write_text(head + out + '</body></html>')

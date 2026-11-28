@@ -1,6 +1,6 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style><script>window.TB_CONFIG={"url": "https://pcaxlpoybifucnseaydj.supabase.co", "key": "sb_publishable_7odcMiB2_Jo9ckYAxUl5TA_RB77j_9w"}</script></head><body><title>Sleep Fit Tune-Up</title>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="theme-color" content="#f3e8df"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="Sleep Fit"><link rel="manifest" href="manifest.json"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><style>:root{padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px)}html{background:#f3e8df}body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style><script>window.TB_CONFIG={"url": "https://pcaxlpoybifucnseaydj.supabase.co", "key": "sb_publishable_7odcMiB2_Jo9ckYAxUl5TA_RB77j_9w"}</script></head><body><title>Sleep Fit Tune-Up</title>
 <meta name="claude:viewport-fit-sides" content="cover">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300;400;500;600;700&family=Gabarito:wght@400;500&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Albert+Sans:wght@300..800&display=swap">
 <style>
 /* Layout: black and white UI on paper; one full-bleed color stage of offset glass squircle stacks that shuffles with every answer.
    Phone: stage is a wide band on top, question below. Desktop: question left, stage fills the right half edge to edge. Single light look by choice (brand). */
@@ -377,6 +377,163 @@ body.team .stack.k1 { left: 40vw; top: -20vh; } body.team .stack.k2 { left: -30v
 .pchips i { font-style: normal; font-weight: 500; font-size: 10px; text-transform: uppercase; letter-spacing: .05em; opacity: .7; }
 .pchips .f1 { background: rgb(246 164 122 / .5); } .pchips .f2 { background: rgb(235 134 166 / .6); } .pchips .f3 { background: var(--mulberry); color: #fff; } .pchips .fx { background: rgb(35 31 32 / .06); }
 @media (min-width: 900px) { .presets { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px; } .pcard { padding: 26px 28px; } }
+
+/* ============ Foam pass (locked 28 Nov 2026): glass shows the art, foam holds the controls. ============
+   Every control is molded from a linen ground with one light (top left) and one shadow (bottom right). Text and pictures stay flat.
+   Chosen = pressed in + a black mark + bold. One black button per screen. Squircle corners only, never a full pill or circle.
+   Box-shadows only: no backdrop blur anywhere, so phones stay smooth. */
+:root { --linen: #f3e8df; --hi: rgb(255 255 255 / .95); --lo: rgb(160 120 98 / .42); --mute: #5f5a58; --hair: rgb(120 84 62 / .16);
+  --up: -7px -7px 16px var(--hi), 7px 7px 18px var(--lo); --up-s: -4px -4px 9px var(--hi), 4px 4px 10px var(--lo);
+  --in: inset 5px 5px 11px var(--lo), inset -5px -5px 11px var(--hi); --in-s: inset 3px 3px 6px var(--lo), inset -3px -3px 6px var(--hi);
+  --head: "Albert Sans", "Avenir Next", system-ui, sans-serif; --r-l: 26px; --r-m: 18px; }
+* { corner-shape: squircle; }
+body { background: var(--linen); }
+.stage { display: none; }
+.qcard, .opt, .reveal, .tile, .board, .doc section, .hud, .side, .dcard, .chips button, .mid .link, h2.ask.solo, .tz, .zone .trio.tight .opt, .tiles.mini .tile, .mine li, .r, .zone {
+  -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--linen); }
+.big, .ask, .h2, .opt b, .reveal h3, .tile b, .board li::before, .board strong, .scoreline, .count b, .dash-h, .dash-h2, .lead-name, .tpct, .pname, .zname, .legend b, .mine li strong, .steps b, .doc h2, .hero h1, .doc h1, .ansline b, .pop, .ringmid b, .lead-pts strong { font-family: var(--head); font-weight: 600; letter-spacing: -.025em; }
+.big, .dash-h, .lead-name, .tpct, .scoreline, .count b { letter-spacing: -.035em; }
+.hero h1, .doc h1 { text-shadow: none; }
+:focus-visible, button:focus-visible, input:focus-visible { outline: 2px solid var(--ink); outline-offset: 4px; }
+
+/* header: flat on linen, molded buttons */
+.top { background: var(--linen); padding-block: 12px; }
+.nav { gap: 8px; } .nav button { border-radius: 13px; background: var(--linen); box-shadow: var(--up-s); padding: 8px 13px; font-weight: 600; }
+.nav button[aria-current="true"] { background: var(--linen); color: var(--ink); box-shadow: var(--in-s); font-weight: 800; }
+.nav .ic { background: var(--linen); border-radius: 13px; font-family: var(--sans); font-weight: 700; }
+.nav .tog[aria-pressed="false"] { box-shadow: var(--in-s); }
+@media (max-width: 420px) { .nav { gap: 6px; } .nav button { padding: 8px 10px; } }
+.banner { border-radius: 0; }
+
+/* round counter: a molded tray */
+.hud { box-shadow: var(--up); border-radius: var(--r-l); padding-bottom: 24px; }
+.meter, .meter.big { background: var(--linen); box-shadow: var(--in-s); border-radius: 5px; } .meter i { border-radius: 5px; } .meter i.a { background: rgb(35 31 32 / .22); }
+.pips { left: 18px; right: 18px; bottom: 10px; height: 6px; gap: 3px; } .pips i { background: rgb(120 84 62 / .2); border-radius: 2px; } .pips i.on { background: var(--ink); }
+
+/* questions: text sits flat on the ground, the person stands in a glass art field */
+.qcard { background: none; box-shadow: none; padding: 4px 2px 0; }
+.why-tag { background: var(--linen); color: var(--ink); box-shadow: var(--in-s); border-radius: 9px; padding: 5px 11px; }
+.kicker, .reason, .lead, .else { color: var(--mute); }
+h2.ask.solo { background: none; box-shadow: none; padding: 0; border-radius: 0; }
+.art { position: relative; overflow: hidden; isolation: isolate; border-radius: var(--r-l); background: var(--pillow); height: 236px; display: grid; grid-template-columns: 44% minmax(0, 1fr); align-items: end; box-shadow: inset 0 0 0 1px rgb(255 255 255 / .5); }
+.art .g { position: absolute; z-index: -1; width: 62%; aspect-ratio: 1; border-radius: 26%; rotate: var(--r, 0deg);
+  background-image: linear-gradient(150deg, rgb(255 255 255 / .5), rgb(255 255 255 / 0) 38%, rgb(255 255 255 / 0) 70%, rgb(80 30 50 / .06));
+  box-shadow: inset 12px 14px 22px -14px rgb(255 255 255 / .9), inset -14px -16px 26px -16px rgb(80 30 50 / .2), 0 26px 36px -24px rgb(80 30 50 / .34); }
+.art { grid-template-rows: minmax(0, 1fr); padding-top: 12px; }
+.art img { justify-self: center; align-self: end; height: 100%; min-height: 0; width: 100%; object-fit: contain; object-position: bottom; filter: drop-shadow(0 10px 8px rgb(60 20 40 / .18)); }
+.art .cap { align-self: center; display: grid; gap: 4px; padding: 14px 16px 14px 4px; min-width: 0; }
+.art .cap b { font-family: var(--head); font-weight: 700; font-size: 34px; line-height: 1; letter-spacing: -.035em; }
+.art .cap span { font-size: 15px; font-weight: 600; line-height: 1.3; } .art .cap em { font-style: normal; font-size: 14px; color: var(--mute); }
+.gen { font-size: 15px; font-weight: 500; line-height: 1.4; padding: 11px 14px; border-radius: 14px; box-shadow: var(--in-s); } .gen b { font-weight: 800; }
+.fact { font-weight: 600; }
+
+/* answers: raised foam; chosen sinks in and gets a black check */
+.opt { background: var(--linen); box-shadow: var(--up); border-radius: 20px; transition: box-shadow .25s var(--ease); position: relative; }
+.opt b { font-weight: 600; } .opt span { color: var(--mute); }
+.opt:hover:not(:disabled) { background: var(--linen); color: var(--ink); transform: none; box-shadow: -9px -9px 18px var(--hi), 9px 9px 22px var(--lo); }
+.opt:active:not(:disabled) { box-shadow: var(--in); }
+.opt[aria-pressed="true"], .chips button[aria-pressed="true"], .mid .link[aria-pressed="true"] { background: var(--linen); color: var(--ink); box-shadow: var(--in); }
+.opt[aria-pressed="true"] b { font-weight: 800; }
+.opt[aria-pressed="true"]::after { content: ""; position: absolute; right: 10px; top: 10px; width: 20px; height: 20px; border-radius: 30%; background: var(--ink) no-repeat center / 11px url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 10'%3E%3Cpath d='M1.5 5.2l3 3 6-6.4' fill='none' stroke='%23fff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E"); }
+.opt:disabled:not([aria-pressed="true"]) { opacity: .5; box-shadow: var(--up-s); }
+.trio .opt { padding-top: 18px; }
+/* whole bed and zone pairs: each zone is a pressed tray holding three raised keys */
+.zone { background: var(--linen); box-shadow: var(--in); border-radius: 22px; padding: 16px 14px 16px; gap: 12px; }
+.zname span, .bedrow em { color: var(--mute); }
+.zone .trio.tight { gap: 10px; }
+.zone .trio.tight .opt, .trio.tight .opt { background: var(--linen); box-shadow: var(--up-s); border-radius: 14px; }
+.zone .trio.tight .opt[aria-pressed="true"], .trio.tight .opt[aria-pressed="true"] { background: var(--linen); color: var(--ink); box-shadow: var(--in-s); }
+.trio.tight .opt[aria-pressed="true"]::after { right: 5px; top: 5px; width: 14px; height: 14px; background-size: 8px; }
+.zone .trio.tight .opt b { font-weight: 600; } .zone .trio.tight .opt[aria-pressed="true"] b { font-weight: 800; }
+.mid .link { background: none; box-shadow: none; padding: 6px 0; border-radius: 0; text-decoration: underline; text-underline-offset: 4px; color: var(--mute); }
+
+/* the one black button, molded inputs, quiet second buttons */
+.btn { border-radius: 16px; box-shadow: -5px -5px 12px var(--hi), 7px 9px 18px rgb(60 30 20 / .4); min-height: 54px; transition: box-shadow .2s var(--ease), translate .2s var(--ease); }
+.btn:active:not(:disabled) { translate: 0 1px; box-shadow: -2px -2px 6px var(--hi), 3px 4px 8px rgb(60 30 20 / .4); }
+.btn.ghost { background: var(--linen); color: var(--ink); box-shadow: var(--up-s); } .btn.ghost:active { box-shadow: var(--in-s); }
+.btn.sm { min-height: 40px; } .btn.danger { color: var(--mulberry); }
+.btn:disabled { opacity: 1; background: var(--linen); color: var(--mute); box-shadow: var(--in-s); } #bed-done:disabled { opacity: 1; }
+.field { border: 0; background: var(--linen); box-shadow: var(--in); border-radius: 16px; padding: 15px 16px; }
+.field::placeholder { color: var(--mute); }
+.link { color: var(--ink); }
+
+/* cards you can pick up: raised */
+.reveal, .tile, .board, .side, .dcard, .mine li, .r, .doc section, .tz { background: var(--linen); box-shadow: var(--up); border-radius: var(--r-l); }
+.qcard .board, .side .board, .dcard .board { box-shadow: none; background: none; }
+.board li { border-top-color: var(--hair); }
+.tiles.mini .tile { background: var(--linen); box-shadow: var(--in-s); }
+.chips button { background: var(--linen); box-shadow: var(--up-s); border-radius: 12px; } .chips button[aria-pressed="true"] { box-shadow: var(--in-s); font-weight: 800; }
+.back-names .chips button { padding: 10px 16px; }
+.pill { border-radius: 9px; background: var(--linen); box-shadow: var(--in-s); padding: 3px 10px; } .pill.strong { background: var(--ink); color: #fff; box-shadow: none; } .pill.split { box-shadow: none; }
+.bar, .chbar, .thermo { background: var(--linen); box-shadow: var(--in-s); } .thermo { border-radius: 11px; } .thermo i { border-radius: 11px; } .chbar, .chbar i, .bar { border-radius: 4px; }
+.bars li::after { border-radius: 3px; }
+.pline { border-top-color: var(--hair); } .pchips span { border-radius: 8px; }
+.r { background: var(--linen); }
+/* the leader card keeps its colour: it is the art moment of the team page */
+.leadc { background: linear-gradient(150deg, rgb(35 31 32 / .96), rgb(72 28 54 / .94)); box-shadow: -7px -7px 16px var(--hi), 9px 11px 22px rgb(60 30 20 / .45); }
+body.team { background: var(--linen); }
+
+/* front screen: a glass art field with the cast, then the tray */
+.hero-card { background: none; box-shadow: none; padding: 0; gap: 20px; overflow: visible; }
+.cast { position: relative; overflow: hidden; isolation: isolate; border-radius: var(--r-l); background: var(--pillow); height: 210px; display: flex; justify-content: center; align-items: flex-end; gap: 0; padding: 0 6px; }
+.cast .g { position: absolute; z-index: -1; width: 46%; aspect-ratio: 1; border-radius: 26%; rotate: var(--r, 0deg);
+  background-image: linear-gradient(150deg, rgb(255 255 255 / .5), rgb(255 255 255 / 0) 38%); box-shadow: inset 12px 14px 22px -14px rgb(255 255 255 / .9), inset -14px -16px 26px -16px rgb(80 30 50 / .2), 0 26px 36px -24px rgb(80 30 50 / .34); }
+.cast { padding-top: 12px; } .cast img { width: 21%; height: 100%; min-height: 0; object-fit: contain; object-position: bottom; margin-inline: -1%; filter: drop-shadow(0 8px 7px rgb(60 20 40 / .16)); }
+.istat { box-shadow: var(--up); }
+.teaser { display: none !important; }
+@media (min-width: 900px) { .hero-card { padding: 0; } .cast { height: 300px; } .art { height: 300px; } .art .cap b { font-size: 46px; } .art .cap span { font-size: 18px; } .art .cap em { font-size: 16px; } }
+@media (min-width: 1080px) {
+  .hero-card { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 56px; padding: 0; align-items: center; }
+  .cast { height: 460px; order: 2; }
+  .qcard, .reveal { padding: 0; } .reveal { padding: 30px 34px; } .side { box-shadow: var(--up); background: var(--linen); }
+  .qhead { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 36px; align-items: center; }
+  .qhead .art { height: 440px; grid-template-columns: minmax(0, 1fr); grid-template-rows: minmax(0, 1fr) auto; padding-top: 16px; } .qhead .art .cap { padding: 8px 18px 16px; text-align: center; justify-items: center; background: linear-gradient(rgb(255 247 241 / 0), rgb(255 247 241 / .9) 40%); }
+  .qhead .art .cap b { font-size: 34px; } .qhead .art .cap span { font-size: 15px; }
+  .trio .opt, .quad .opt { min-height: 104px; } .duo .opt { min-height: 120px; }
+  .trio .opt b { font-size: 26px; } .opt b { font-size: 26px; }
+  .zone .trio.tight .opt { min-height: 54px; }
+}
+.qhead { display: grid; gap: 14px; min-width: 0; }
+@media (prefers-contrast: more) { .opt, .btn.ghost, .nav button, .chips button, .field, .zone, .hud, .reveal, .tile, .dcard { outline: 1px solid var(--ink); } }
+@media (prefers-reduced-motion: reduce) { .opt, .btn { transition: none; } }
+
+/* ============ App pass: on a phone it should fit and behave like an app ============ */
+[hidden] { display: none !important; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { overscroll-behavior-y: none; -webkit-tap-highlight-color: transparent; }
+button, .opt, .btn, .nav, .tabs, .hud, .art, .cast { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; touch-action: manipulation; }
+img { -webkit-user-drag: none; pointer-events: none; }
+.top { position: sticky; top: 0; z-index: 20; }
+.tabs { display: none; }
+@media (hover: none) { .opt:hover:not(:disabled):not([aria-pressed="true"]) { box-shadow: var(--up); } .trio.tight .opt:hover:not(:disabled):not([aria-pressed="true"]) { box-shadow: var(--up-s); } }
+/* small keys mark the chosen one with a black square before the word, so nothing sits on top of the label */
+.trio.tight .opt[aria-pressed="true"]::after { content: ""; left: 5px; top: 5px; right: auto; width: 7px; height: 7px; border-radius: 3px; background: var(--ink); }
+#next-btn, .sizes .opt, #bed-done { scroll-margin-bottom: 110px; }
+@media (max-width: 899px) {
+  main { padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px)); }
+  .top .nav button[data-go] { display: none; }
+  .top { padding-block: 10px; } .nav .ic { width: 40px; height: 40px; }
+  /* bottom tab bar, thumb height */
+  .tabs { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; position: fixed; z-index: 30; left: 12px; right: 12px; bottom: calc(10px + env(safe-area-inset-bottom, 0px)); padding: 7px; border-radius: 22px; background: var(--linen); box-shadow: -6px -6px 14px var(--hi), 8px 10px 22px rgb(120 80 60 / .5); }
+  .tabs button { min-height: 46px; padding: 0; border: 0; border-radius: 15px; background: var(--linen); box-shadow: var(--up-s); font-weight: 600; font-size: 15.5px; white-space: nowrap; }
+  .tabs button[aria-current="true"] { box-shadow: var(--in-s); font-weight: 800; background: var(--linen); color: var(--ink); }
+  .tabs button[aria-current="true"]::before { content: ""; display: inline-block; width: 8px; height: 8px; border-radius: 3px; background: var(--ink); margin-right: 7px; vertical-align: 1px; }
+  /* slim round counter */
+  .play { padding-top: 6px; gap: 12px; }
+  .hud { padding: 10px 16px 20px; gap: 2px 14px; border-radius: 20px; }
+  .count { display: flex; align-items: baseline; gap: 8px; } .count b { font-size: 26px; } .count span { font-size: 12.5px; }
+  .pulse { font-size: 12.5px; gap: 4px; } .meter { height: 9px; }
+  .pips { bottom: 8px; left: 16px; right: 16px; height: 5px; }
+  .panel { gap: 14px; padding-bottom: 28px; }
+  .art { height: 216px; } .art .cap b { font-size: 31px; }
+  .big.sm { font-size: clamp(24px, 6.2vw, 30px); } .ask { font-size: 21px; margin-top: 4px; }
+  .trio .opt { min-height: 62px; } .quad .opt, .quad.three .opt { min-height: 60px; padding: 12px 18px; } .duo .opt { min-height: 96px; }
+  .btn { min-height: 54px; } .reveal .btn { min-height: 56px; }
+  /* the whole-bed button rides above the tab bar until all six are picked */
+  #bed-done:not(:disabled) { position: sticky; bottom: calc(84px + env(safe-area-inset-bottom, 0px)); z-index: 6; }
+  .zone { padding: 12px 12px 14px; gap: 10px; } .zone .trio.tight .opt { min-height: 48px; }
+  .field { font-size: 17px; }
+}
 </style>
 
 <header class="top wrap">
@@ -392,6 +549,7 @@ body.team .stack.k1 { left: 40vw; top: -20vh; } body.team .stack.k2 { left: -30v
 <div class="banner wrap" id="banner" hidden></div>
 
 <div class="stage" id="stage" aria-hidden="true"><div class="stack k1"></div><div class="stack k2"></div><div class="stack k3"></div></div>
+<nav class="nav tabs" aria-label="Sections"><button type="button" data-go="play">Play</button><button type="button" data-go="results">Team</button><button type="button" data-go="how">How it works</button></nav>
 <main>
   <section class="play" id="v-play">
     <div class="hud" id="hud">
@@ -563,6 +721,36 @@ const ALIGN = {
 const SAY = { 'CHK-ALN-01': 'For every sleeper, the bed tests each shoulder and hip combination and keeps the one with the straightest spine.' };
 RULES.forEach(r => { if (ALIGN[r.rule_id]) { r.kind = 'pull'; r.al = ALIGN[r.rule_id]; r.p = r.al.p; } r.say = SAY[r.rule_id]; });
 RULES.forEach(r => { r.tech = r.kind === 'tune' || TECH.has(r.rule_id); });
+/* ---------- the cast: 24 named characters, a woman and a man for each of the twelve body types.
+   Names come from the project's master list (characters/character-names.md). Pictures are img/<id>.webp. ---------- */
+const CAST = { '01w': 'Mei', '01m': 'Paolo', '02w': 'Imani', '02m': 'Theo', '03w': 'Elena', '03m': 'Marcus', '04w': 'Dana', '04m': 'Luis', '05w': 'Nia', '05m': 'Remy', '06w': 'Zuri', '06m': 'Sam',
+  '07w': 'Maya', '07m': 'Jun', '08w': 'Sofia', '08m': 'Nico', '09w': 'Kate', '09m': 'Mateo', '10w': 'Simone', '10m': 'Andre', '11w': 'Hana', '11m': 'Arjun', '12w': 'Priya', '12m': 'Kai' };
+const castInfo = id => { const pre = PRESETS.find(p => p.preset_id.startsWith('PRE-' + id.slice(0, 2))) || {}; return { id, name: CAST[id], bt: pre.body_type || '', size: pre.example_size || '', she: id[2] === 'w' }; };
+/* questions about a body trait get the character who has that trait */
+const TRAIT = { 'FRM-MALE-01': '07m', 'FRM-MALE-02': '07w', 'FRM-MALE-03': '07m', 'FRM-MALE-04': '07w', 'FRM-FEM-01': '03w', 'FRM-FEM-02': '05w', 'SHP-SHO-01': '09m', 'SHP-SHO-02': '09w', 'SHP-HIP-01': '05w', 'SHP-HIP-02': '05m',
+  'SHP-CRV-01': '03w', 'SHP-CRV-02': '05w', 'SHP-CRV-04': '03w', 'SHP-LEG-01': '06m', 'WGT-BMI-01': '12m', 'WGT-BMI-02': '12w', 'WGT-BMI-03': '12m', 'WGT-BMI-04': '12w', 'WGT-BMI-05': '08w', 'WGT-BMI-06': '05m',
+  'NEW-39': '03m', 'NEW-40': '04m', 'NEW-41': '09w', 'NEW-28': '12w' };
+/* every other sleeper question is asked about someone of medium or slim build with the weight spread evenly, so the body does not sway the answer */
+const NEUTRAL = ['11w', '11m', '02w', '02m'], NO_PERSON = new Set(['CHK-ALN-01', 'CHK-ALN-02', 'PIL-GAP-01']);
+{ let k = 0; RULES.forEach(r => {
+  if (r.pre) { const n = r.pre.preset_id.slice(4, 6), pi = Math.max(0, 'SBT'.indexOf(r.pre.preset_id.slice(7, 8))); r.cast = n + ((+n + pi) % 2 ? 'm' : 'w'); }
+  else if (r.tech || NO_PERSON.has(r.rule_id)) return;
+  else r.cast = TRAIT[r.rule_id] || NEUTRAL[k++ % NEUTRAL.length];
+  const c = castInfo(r.cast); r.who = c.name;
+  /* the weight questions keep their original height and weight, so new answers judge the same sleeper as the answers already given */
+  if (r.p) r.p = [r.p[0], r.p[1].replace(/\btheir\b/, c.she ? 'her' : 'his')];
+  r.general = !!r.p && (r.p[0] === 'frame' || r.p[0] === 'build') && r.kind === 'feel';
+}); }
+function artFor(r) {
+  if (!r.cast) return null;
+  if (S.cur.artEl && S.cur.artId === r.cast) return S.cur.artEl;
+  const c = castInfo(r.cast), base = [[-16, -34], [44, -14], [20, 46]];
+  S.cur.artId = r.cast;
+  return S.cur.artEl = h('div', { class: 'art' },
+    base.map((b, i) => h('i', { class: 'g', style: `left:${(b[0] + rnd(-8, 8)).toFixed(1)}%;top:${(b[1] + rnd(-6, 6)).toFixed(1)}%;--r:${rnd(-4, 4).toFixed(1)}deg;background-color:rgb(${MATS[Math.floor(rnd(0, 6))]} / ${[.36, .5, .62][i]})` })),
+    h('img', { src: `img/${c.id}.webp`, alt: `${c.name}: ${c.bt.toLowerCase()}`, decoding: 'async' }),
+    h('div', { class: 'cap' }, h('b', null, c.name), r.p && r.p[0] === 'build' ? null : [h('span', null, c.bt), h('em', null, c.size)]));
+}
 const PLAY = RULES.filter(r => !r.tech);
 const med = a => { const v = [...a].sort((x, y) => x - y), m = v.length >> 1; return v.length % 2 ? v[m] : (v[m - 1] + v[m]) / 2; };
 
@@ -975,6 +1163,8 @@ function intro() {
   const chip = t => h('span', null, t);
   $('v-play').classList.add('is-intro');
   show(h('div', { class: 'qcard hero-card' },
+      h('div', { class: 'cast', 'aria-hidden': 'true' }, [['-10%', '-30%', 5, .5], ['34%', '8%', 4, .55], ['66%', '-22%', 3, .5]].map(([l, t, m, a], i) => h('i', { class: 'g', style: `left:${l};top:${t};--r:${[-3, 2, -2][i]}deg;background-color:rgb(${MATS[m]} / ${a})` })),
+        ['01w', '10m', '03w', '08m', '06w'].map(id => h('img', { src: `img/${id}.webp`, alt: '' }))),
       h('div', { class: 'hero-copy' },
         h('p', { class: 'eyebrow' }, 'Sleep Fit Tune-Up'),
         h('h1', { class: 'big xl' }, back ? `Welcome back, ${S.name}.` : 'Fit the bed to the sleeper.'),
@@ -984,8 +1174,8 @@ function intro() {
         back ? h('button', { class: 'link q', type: 'button', onclick: () => myAnswers() }, 'Review or change my answers') : null,
         h('div', { class: 'back-names', id: 'back-names', hidden: true })),
       h('div', { class: 'teaser', 'aria-hidden': 'true' },
-        h('div', { class: 'tz back' }, h('b', null, 'Luis wakes up with a sore neck.'), h('div', { class: 't3' }, chip('Yes'), chip('No'))),
-        h('div', { class: 'tz front' }, h('b', null, 'Sam sleeps on the side.'), h('em', null, 'Top zone (shoulders): Medium top layer on Firm support'), h('div', { class: 't3 cyc' }, chip('Softer'), chip('Keep Medium'), chip('Firmer')), h('strong', { class: 'plus' }, '+15')))),
+        h('div', { class: 'tz back' }, h('b', null, 'Arjun wakes up with a sore neck.'), h('div', { class: 't3' }, chip('Yes'), chip('No'))),
+        h('div', { class: 'tz front' }, h('b', null, 'Hana sleeps on the side.'), h('em', null, 'Top zone (shoulders): Medium top layer on Firm support'), h('div', { class: 't3 cyc' }, chip('Softer'), chip('Keep Medium'), chip('Firmer')), h('strong', { class: 'plus' }, '+15')))),
     h('div', { class: 'intro-stats', id: 'intro-stats' }));
   if (typing) { panel.classList.add('still'); inp.focus(); }
   pulse();
@@ -1018,7 +1208,6 @@ function next() {
      as long as none of its zones has been answered or skipped. Everything else stays a quick one-zone question. */
   if (p.r.kind === 'pair' && p.r.own && !p.again && !p.lap) { const sib = RULES.filter(x => x.pre === p.r.pre); if (sib.every(x => !S.mine[x.rule_id] && !S.skipped.has(x.rule_id))) { p.bed = sib; p.r = sib[0]; p.tag = 'The whole bed'; } }
   const seen = ls.get('tb-seen') || {}; p.va = seen[p.r.rule_id] || 0;
-  p.r.who = NAMES[(NAMES.indexOf(p.r.who) + 1 + Math.floor(Math.random() * (NAMES.length - 1))) % NAMES.length];
   S.phase = 'q'; S.cur = p; p.pend = null; $('v-play').classList.remove('is-intro');
   renderQ(); pulse(); window.scrollTo({ top: 0 });
 }
@@ -1037,7 +1226,7 @@ function renderQ() {
       const row = e && e.currentTarget && e.currentTarget.parentNode, done = $('bed-done'); if (!row || !done) return renderQ();
       [...row.children].forEach((b, i) => b.setAttribute('aria-pressed', i === x ? 'true' : 'false'));
       const k = S.cur.qb.flat().filter(v => v != null).length; done.disabled = k < 6; done.textContent = k < 6 ? `${k} of 6 picked` : 'Lock it in'; };
-    top = [h('h1', { class: 'big sm' }, `${who} sleeps on the ${pos}.`), h('p', { class: 'fact' }, `${pre.body_type} · ${pre.example_size}`)];
+    top = [h('h1', { class: 'big sm' }, `${who} sleeps on the ${pos}.`)];
     ask = [`Build ${who}’s side of the bed`, `Set up the whole bed for ${who}`, `What would you put under ${who}?`][va % 3];
     sub = `Three zones, head to foot. Pick a top layer and a support for each. Think about where ${who}’s weight sits and how the spine lines up on the ${pos}.`;
     body = [ZONES.map((zn, z) => h('div', { class: 'zone' }, h('h2', { class: 'zname' }, zn[3], h('span', null, zn[2])),
@@ -1048,9 +1237,9 @@ function renderQ() {
     const pre = r.pre, who = r.who, pos = r.pos.toLowerCase(), size = pre.example_size, bt = pre.body_type, low = bt[0].toLowerCase() + bt.slice(1);
     const qc = lock ? +mineV.c[1] : S.cur.qc, qs = lock ? +mineV.c[2] : S.cur.qs;
     const set = (k, x) => () => { if (S.phase !== 'q') return; S.cur[k] = x; sfx('tap'); buzz(8); if (S.cur.qc != null && S.cur.qs != null) answer('p' + S.cur.qc + S.cur.qs); else renderQ(); };
-    top = [[h('h1', { class: 'big sm' }, `${who} sleeps on the ${pos}.`), h('p', { class: 'fact' }, `${bt} · ${size}`)],
-      [h('p', { class: 'eyebrow' }, `Meet ${who} · ${size}`), h('h1', { class: 'big sm' }, `${bt}. A ${pos} sleeper.`)],
-      [h('h1', { class: 'big sm' }, `Picture ${who}: ${low}.`), h('p', { class: 'fact' }, `Sleeps on the ${pos} · ${size}`)]][va % 3];
+    top = [[h('h1', { class: 'big sm' }, `${who} sleeps on the ${pos}.`)],
+      [h('p', { class: 'eyebrow' }, `Meet ${who}`), h('h1', { class: 'big sm' }, `${who} is a ${pos} sleeper.`)],
+      [h('h1', { class: 'big sm' }, `Tonight ${who} sleeps on the ${pos}.`)]][va % 3];
     ask = [`${zoneFull(r.zone)}: what goes there?`, `Build the ${zoneFull(r.zone).toLowerCase()}`, `What would you put in the ${zoneFull(r.zone).toLowerCase()}?`][(va + (va > 2 ? 1 : 0)) % 3];
     body = [h('h2', { class: 'ask solo' }, 'Top layer'), h('div', { class: 'trio tight' }, COMFORT.map((f, x) => opt('c' + x, f, '', set('qc', x), qc === x))),
       h('h2', { class: 'ask solo' }, 'Support'), h('div', { class: 'trio tight' }, SUPPORT.map((f, x) => opt('s' + x, f, '', set('qs', x), qs === x)))];
@@ -1058,7 +1247,8 @@ function renderQ() {
   if (r.kind === 'feel' || r.kind === 'pull') {
     const preset = r.p, sized = lock ? mineV.s != null : (pend && pend !== 'same' && pend !== 'no' && !r.fixed);
     /* the starting bed in one short line: what an average back sleeper gets (Medium on top, Firm underneath) */
-    const zoneW = whole(r) ? 'Whole side' : zoneFull(r.zone), start = r.kind === 'feel' ? h('p', { class: 'fact' }, `${zoneW}: Medium top layer on Firm support`) : null, avg = [start, start, start];
+    const zoneW = whole(r) ? 'Whole side' : zoneFull(r.zone), gen = () => r.general ? h('p', { class: 'gen' }, h('b', null, 'A general build question.'), ` Not about one sleep position: assume ${r.who} sleeps in all positions, side, back and stomach.`) : null,
+      mk = () => r.kind === 'feel' ? [gen(), h('p', { class: 'fact' }, `${zoneW} now: Medium top layer on Firm support`)] : null, avg = [mk(), mk(), mk()];
     top = preset
       ? [[h('h1', { class: 'big sm' }, `${r.who} ${preset[1]}.`), avg[0]],
          [h('p', { class: 'eyebrow' }, `Meet ${r.who}`), h('h1', { class: 'big sm' }, `${r.who} ${preset[1]}.`), avg[1]],
@@ -1093,7 +1283,7 @@ function renderQ() {
     }
   }
   show.keep = !!S.cur.drawn; S.cur.drawn = true;
-  show(h('span', { class: 'why-tag' }, tag), h('div', { class: 'qcard' }, top, h('h2', { class: 'ask' }, ask), sub ? h('p', { class: 'kicker' }, sub) : null), body,
+  show(h('span', { class: 'why-tag' }, tag), h('div', { class: 'qhead' }, artFor(r), h('div', { class: 'qcard' }, top, h('h2', { class: 'ask' }, ask), sub ? h('p', { class: 'kicker' }, sub) : null)), body,
     h('div', { class: 'mid' }, mid, lock ? null : h('button', { class: 'link q', type: 'button', onclick: skip }, 'Not sure, skip')),
     lock ? (S.cur.bed ? bedReveal() : revealBox(r)) : null);
   if (lock) { const b = $('next-btn'); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
@@ -1140,10 +1330,10 @@ function mineLabel(r, m) {
   return m.c === 'keep' ? 'Yes' : 'No';
 }
 function mineTitle(r) {
-  if (r.kind === 'pair') return [`${r.pre.body_type}, on the ${r.pos.toLowerCase()}`, zoneFull(r.zone)];
-  const aq = AQ[r.rule_id]; if (aq) return [aq[0]('A sleeper'), aq[1]];
+  if (r.kind === 'pair') return [`${r.who} on the ${r.pos.toLowerCase()}`, `${zoneFull(r.zone)} · ${r.pre.body_type}`];
+  const aq = AQ[r.rule_id]; if (aq) return [aq[0](r.who || 'A sleeper'), aq[1]];
   if (r.al && r.al.head) return [r.al.head, ''];
-  if (r.p) return [`A sleeper who ${r.p[1]}`, r.kind === 'feel' ? `${r.layer === 'Support' ? 'Support' : r.layer.startsWith('Comfort and s') ? 'The bed' : 'Top layer'}, ${whole(r) ? 'whole side' : zoneFull(r.zone).toLowerCase()}` : 'Should it count?'];
+  if (r.p) return [`${r.who || 'A sleeper'} ${r.p[1]}`, r.kind === 'feel' ? `${r.layer === 'Support' ? 'Support' : r.layer.startsWith('Comfort and s') ? 'The bed' : 'Top layer'}, ${whole(r) ? 'whole side' : zoneFull(r.zone).toLowerCase()}` : 'Should it count?'];
   return [r.question, r.answer];
 }
 function myAnswers() {
