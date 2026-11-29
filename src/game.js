@@ -526,7 +526,8 @@ setMus();
 function wake() { if (!musicOn && muted) return; try { if (musicOn && !musT) musStart(); else if (AC && AC.state !== 'running') audio(); } catch (e) {} }
 ['pointerdown', 'pointerup', 'touchend', 'click', 'keydown'].forEach(ev => addEventListener(ev, wake, { passive: true, capture: true }));
 document.addEventListener('visibilitychange', () => { if (!AC || !musT || !MG) return; if (!document.hidden && AC.state !== 'running') { const p = AC.resume(); if (p && p.catch) p.catch(() => {}); } if (document.hidden) MG.gain.setTargetAtTime(0.0001, AC.currentTime, .1); else { musNext = Math.max(musNext, AC.currentTime + .1); MG.gain.setTargetAtTime(.55, AC.currentTime, .4); } });
-function pop(text) { const e = h('div', { class: 'pop' }, text); $('hud').append(e); setTimeout(() => e.remove(), 1400); const c = $('cnt'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
+/* the score pop-up floats just under the header bar, so it is never hidden by it, wherever the page is scrolled */
+function pop(text) { const e = h('div', { class: 'pop', 'aria-hidden': 'true' }, text); const z = +document.documentElement.style.zoom || 1, bn = $('banner'), edge = Math.max(document.querySelector('.top').getBoundingClientRect().bottom, bn.hidden ? 0 : bn.getBoundingClientRect().bottom); e.style.top = (Math.max(0, edge) / z + 13) + 'px'; document.body.append(e); setTimeout(() => e.remove(), 1400); const c = $('cnt'); c.classList.remove('bump'); void c.offsetWidth; c.classList.add('bump'); }
 function countUp(el, to) { const t0 = performance.now(), dur = 900; if (matchMedia('(prefers-reduced-motion: reduce)').matches) { el.firstChild.nodeValue = String(to); return; } (function f(now) { const k = Math.min(1, (now - t0) / dur); el.firstChild.nodeValue = String(Math.round(to * (1 - Math.pow(1 - k, 3)))); if (k < 1) requestAnimationFrame(f); })(t0); }
 
 /* ---------- play views ---------- */
