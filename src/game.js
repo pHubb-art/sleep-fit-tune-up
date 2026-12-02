@@ -47,7 +47,10 @@ const P = {
   'NEW-13': tell('likes to sink into a bed'), 'NEW-14': tell('likes to float on top of a bed'), 'NEW-15': tell('likes a slow hug from a bed'), 'NEW-16': tell('likes a quick bounce from a bed'), 'NEW-17': tell('likes something between a slow hug and a quick bounce'),
   'NEW-18': tell('says the bed at home is too soft'), 'NEW-19': tell('says the bed at home is too firm'), 'NEW-20': tell('wants the very top to feel very plush'), 'NEW-21': tell('sleeps hot'), 'NEW-22': tell('sleeps cold'),
   'NEW-23': tell('says natural materials are very important'), 'NEW-26': tell('gets woken up by a partner\u2019s movement'), 'NEW-33': tell('says cooling and pressure relief are very important'), 'NEW-39': ['frame', 'carries most of their weight in the hips'], 'NEW-40': ['frame', 'carries most of their weight around the middle'], 'NEW-41': ['frame', 'carries most of their weight in the shoulders and chest'],
-  'NEW-44': sore('a sore neck'), 'NEW-45': sore('sore hips and pressure points')
+  'NEW-44': sore('a sore neck'), 'NEW-45': sore('sore hips and pressure points'),
+  /* care questions (lineup of 2 Dec): pressure points, injuries, arthritis, lower back pain. Expert build advice, not medical advice. */
+  'CARE-01': ['care', 'feels pressure points at the shoulders'], 'CARE-02': ['care', 'feels pressure points at the hips'], 'CARE-03a': ['care', 'has lower back pain'],
+  'CARE-05': ['care', 'has arthritis, with sore joints all over'], 'CARE-06': ['care', 'has sore knees and legs']
 };
 /* yes or no rules, told as a sleeper: [what we know, the question] */
 const AQ = {
@@ -58,16 +61,25 @@ const AQ = {
   'NEW-07': [w => `${w} sleeps with an arm under the pillow.`, 'Should the pillow go one size lower?'],
   'NEW-12': [w => `${w}\u2019s feet reach the end of the bed.`, 'Should we suggest the longer size?'],
   'NEW-24': [w => `${w} has a latex allergy.`, 'Should that rule out latex everywhere in the bed?'],
-  'NEW-25': [w => `${w} is sensitive to wool.`, 'Should that rule out the wool fiber layer?'],
+  'NEW-25': [w => `${w} is sensitive to wool.`, 'Should that rule out wool in the bed (the quilted top of the Natural bed)?'],
   'NEW-27': [w => `${w}\u2019s body is likely to change in the next few years.`, 'Should we point out which parts to expect to swap later?'],
   'NEW-28': [w => `${w} is heavyset and wants a soft top.`, 'Should the bed get a second comfort layer, so it is soft on top without losing support?'],
   'NEW-32': [w => `${w} has no preference for what holds the bed up.`, 'Should pocketed coils be the default?'],
   'NEW-34': [w => `${w} wants natural and performance, both.`, 'Should the bed be pocketed coils, latex first, with memory foam on top?'],
   'NEW-47': [w => `${w} sleeps mostly in one position and sometimes in a second one.`, 'Should the bed lean about 70% to the main position and 30% to the second?'],
   'NEW-43': [w => `${w} wakes up with a sore neck.`, 'Before changing the bed, should we check the pillow height first?'],
-  'NEW-46': [w => `${w} wakes up with sore hips and pressure points.`, 'Should the bed get a second comfort layer, for more padding there?']
+  'NEW-46': [w => `${w} wakes up with sore hips and pressure points.`, 'Should the bed get a second comfort layer, for more padding there?'],
+  'CARE-03b': [w => `${w} has lower back pain.`, 'Should the top layer at the hips never go softer than Medium, whatever else the answers say?'],
+  'CARE-04a': [w => `${w} has neck pain.`, 'Should the top layer at the shoulders never go firmer than Medium?'],
+  'CARE-04b': [w => `${w} has neck pain.`, 'Should the results also give pillow advice, since the pillow matters as much as the bed?'],
+  'BED-01': [w => `${w} has a latex allergy.`, 'Should we suggest the Performance bed (memory foam, smooth top), and never use latex in any block?'],
+  'BED-02': [w => `${w} is sensitive to wool.`, 'The Natural bed has a quilted wool top. Should we suggest the Performance bed instead?'],
+  'BED-03': [w => `${w} has pressure points at the shoulders or hips, or sore joints.`, 'Should we suggest the Performance bed, since memory foam is what builders reach for first for pressure?'],
+  'BED-04': [w => `${w} and their partner both like a firmer bed.`, 'Should we suggest the Natural bed, since latex keeps you on top of the bed?'],
+  'BED-05': [w => `${w} likes to sink into the bed.`, 'Should we suggest the Performance bed, since memory foam lets you sink in?'],
+  'BED-06': [() => 'Nothing in the answers points to one bed.', 'Should we suggest the bed they came to look at, or the Hybrid if they did not pick one?']
 };
-const AGREE_NEW = new Set(['NEW-43','NEW-46','NEW-47','NEW-01','NEW-07','NEW-12','NEW-24','NEW-25','NEW-27','NEW-28','NEW-29','NEW-30','NEW-31','NEW-32','NEW-34','NEW-35','NEW-36','NEW-37','NEW-38']);
+const AGREE_NEW = new Set(['CARE-03b','CARE-04a','CARE-04b','BED-01','BED-02','BED-03','BED-04','BED-05','BED-06','NEW-43','NEW-46','NEW-47','NEW-01','NEW-07','NEW-12','NEW-24','NEW-25','NEW-27','NEW-28','NEW-29','NEW-30','NEW-31','NEW-32','NEW-34','NEW-35','NEW-36','NEW-37','NEW-38']);
 RULES.forEach((r, i) => {
   const num = typeof r.current_value === 'number' && r.current_value !== 0, built = r.status === 'Built';
   r.dir = /soft/i.test(r.effect) ? 'softer' : 'firmer';
@@ -82,6 +94,10 @@ RULES.forEach((r, i) => {
 });
 RULES.forEach(r => { if (r.pre) r.kind = 'pair'; });
 const BY_ID = Object.fromEntries(RULES.map(r => [r.rule_id, r]));
+/* lineup of 2 December: one comfort block per zone on the butterfly coil, under a fixed top (quilted wool for Natural, smooth for Performance and Hybrid).
+   There is no second comfort layer and no choice of support, so these questions are no longer asked. Answers already given are kept and still show in the team results. */
+const RETIRED = new Set(['NEW-28', 'NEW-32', 'NEW-34', 'NEW-46']);
+RULES.forEach(r => { r.retired = RETIRED.has(r.rule_id); r.care = /^(CARE|BED)-/.test(r.rule_id); });
 /* the technical numbers (load multipliers, penalties, tolerances) are not gut calls, so the game does not ask them */
 /* construction is not up for a vote: the game assumes the top model (three zones a side, two sides), so the standard build rules are not asked */
 const ASSUMED = new Set(['NEW-29', 'NEW-30', 'NEW-31', 'NEW-35', 'NEW-36', 'NEW-37', 'NEW-38']);
@@ -110,7 +126,7 @@ const TRAIT = { 'FRM-MALE-01': '07m', 'FRM-MALE-02': '07w', 'FRM-MALE-03': '07m'
   'SHP-CRV-01': '03w', 'SHP-CRV-02': '05w', 'SHP-CRV-04': '03w', 'SHP-LEG-01': '06m', 'WGT-BMI-01': '12m', 'WGT-BMI-02': '12w', 'WGT-BMI-03': '12m', 'WGT-BMI-04': '12w', 'WGT-BMI-05': '08w', 'WGT-BMI-06': '05m',
   'NEW-39': '03m', 'NEW-40': '04m', 'NEW-41': '09w', 'NEW-28': '12w' };
 /* every other sleeper question is asked about someone of medium or slim build with the weight spread evenly, so the body does not sway the answer */
-const NEUTRAL = ['11w', '11m', '02w', '02m'], NO_PERSON = new Set(['CHK-ALN-01', 'CHK-ALN-02', 'PIL-GAP-01']);
+const NEUTRAL = ['11w', '11m', '02w', '02m'], NO_PERSON = new Set(['CHK-ALN-01', 'CHK-ALN-02', 'PIL-GAP-01', 'BED-06']);
 { let k = 0; RULES.forEach(r => {
   if (r.pre) { const n = r.pre.preset_id.slice(4, 6), pi = Math.max(0, 'SBT'.indexOf(r.pre.preset_id.slice(7, 8))); r.cast = n + ((+n + pi) % 2 ? 'm' : 'w'); }
   else if (r.tech || NO_PERSON.has(r.rule_id)) return;
@@ -265,16 +281,17 @@ function scores() {
 function progress() {
   let ans = 0, val = 0, split = 0, total = 0, credit = 0;
   /* tuned: every rule needs three answers that agree. A validated rule is full; until then answers count up to two thirds. */
-  PLAY.forEach(r => { const s = stat(r); total += s.n; if (s.n) ans++; if (s.conf === 'valid') val++; if (s.conf === 'split') split++; credit += s.conf === 'valid' ? 3 : Math.min(2, s.n); });
-  const tuned = credit / (PLAY.length * 3);
-  return { ans, val, split, total, N: PLAY.length, tuned, pct: tuned > 0 && tuned < .01 ? 1 : Math.floor(tuned * 100) };
+  const LIVE = PLAY.filter(r => !r.retired);
+  LIVE.forEach(r => { const s = stat(r); total += s.n; if (s.n) ans++; if (s.conf === 'valid') val++; if (s.conf === 'split') split++; credit += s.conf === 'valid' ? 3 : Math.min(2, s.n); });
+  const tuned = credit / (LIVE.length * 3);
+  return { ans, val, split, total, N: LIVE.length, tuned, pct: tuned > 0 && tuned < .01 ? 1 : Math.floor(tuned * 100) };
 }
 
 /* ---------- adaptive question picker ---------- */
 function pick() {
-  let pool = PLAY.filter(r => !S.mine[r.rule_id] && !S.skipped.has(r.rule_id)), again = false;
-  if (!pool.length) { pool = PLAY.filter(r => S.mine[r.rule_id] && !S.revisited.has(r.rule_id) && stat(r).conf === 'split'); again = true; }
-  if (!pool.length && PLAY.some(r => S.mine[r.rule_id])) { pool = PLAY.filter(r => S.mine[r.rule_id] && !S.relap.has(r.rule_id)); if (!pool.length) { S.relap.clear(); S.skipped.clear(); pool = PLAY.filter(r => S.mine[r.rule_id]); }
+  let pool = PLAY.filter(r => !r.retired && !S.mine[r.rule_id] && !S.skipped.has(r.rule_id)), again = false;
+  if (!pool.length) { pool = PLAY.filter(r => !r.retired && S.mine[r.rule_id] && !S.revisited.has(r.rule_id) && stat(r).conf === 'split'); again = true; }
+  if (!pool.length && PLAY.some(r => S.mine[r.rule_id])) { pool = PLAY.filter(r => !r.retired && S.mine[r.rule_id] && !S.relap.has(r.rule_id)); if (!pool.length) { S.relap.clear(); S.skipped.clear(); pool = PLAY.filter(r => !r.retired && S.mine[r.rule_id]); }
     const lo = Math.min(...pool.map(r => (S.mine[r.rule_id].k || 0))), few = pool.filter(r => (S.mine[r.rule_id].k || 0) === lo), r = few[Math.floor(Math.random() * few.length)]; return { r, tag: 'Asked another way', again: true, lap: true }; }
   if (!pool.length) return null;
   const done = PLAY.filter(r => S.mine[r.rule_id]).length;
@@ -285,7 +302,7 @@ function pick() {
   }
   const need = { none: 100, split: 85, thin: 70, valid: 4 };
   let best = null, bestScore = -1, bestSt = null;
-  for (const r of pool) { const st = stat(r, S.uid); const sc = need[st.conf] - (st.conf === 'thin' ? st.n * 10 : 0) + Math.random() * 12 + (r.own ? 10 : 0); if (sc > bestScore) { bestScore = sc; best = r; bestSt = st; } }
+  for (const r of pool) { const st = stat(r, S.uid); const sc = need[st.conf] - (st.conf === 'thin' ? st.n * 10 : 0) + Math.random() * 12 + (r.own ? 10 : 0) + (r.care ? 30 : 0); if (sc > bestScore) { bestScore = sc; best = r; bestSt = st; } }
   const tag = again ? 'Team is split · second look' : { none: 'New', thin: bestSt.n === 2 ? 'One more validates it' : 'Needs a second answer', split: 'Team disagrees. You decide', valid: 'Confirming' }[bestSt.conf];
   return { r: best, tag, again };
 }
@@ -604,6 +621,8 @@ function valuePhrase(r) {
   return `${fmt(v)} ${u}`;
 }
 const whole = r => ['All zones', 'Whole side', 'Whole bed'].includes(r.zone);
+/* care and which-bed questions: the experts' build call, never medical advice */
+const careNote = r => r.care ? h('p', { class: 'gen' }, h('b', null, r.rule_id.startsWith('BED') ? 'Which bed to suggest.' : 'A care question.'), r.rule_id.startsWith('BED') ? ' Natural (latex, quilted wool top), Performance (memory foam) or Hybrid (hybrid foam), all on the butterfly coil. Any block can still be swapped.' : ` Your call as a bed builder on comfort and support, not medical advice. Assume ${r.who} sleeps in all positions.`) : null;
 function placeWords(r) {
   const who = r.who + '\u2019s', support = r.layer === 'Support', both = r.layer.startsWith('Comfort and s');
   if (whole(r)) return both ? `${who} whole side of the bed` : `${support ? 'the support' : 'the top layer'} across ${who} whole side`;
@@ -659,7 +678,7 @@ function renderQ() {
     const preset = r.p, sized = lock ? mineV.s != null : (pend && pend !== 'same' && pend !== 'no' && !r.fixed);
     /* the starting bed in one short line: what an average back sleeper gets (Medium on top, Firm underneath) */
     const zoneW = whole(r) ? 'Whole side' : zoneFull(r.zone), gen = () => r.general ? h('p', { class: 'gen' }, h('b', null, 'A general build question.'), ` Not about one sleep position: assume ${r.who} sleeps in all positions, side, back and stomach.`) : null,
-      mk = () => r.kind === 'feel' ? [gen(), h('p', { class: 'fact' }, `${zoneW} now: Medium top layer on Firm support`)] : null, avg = [mk(), mk(), mk()];
+      mk = () => r.kind === 'feel' ? [gen(), careNote(r), h('p', { class: 'fact' }, `${zoneW} now: Medium top layer on Firm support`)] : null, avg = [mk(), mk(), mk()];
     top = preset
       ? [[h('h1', { class: 'big sm' }, `${r.who} ${preset[1]}.`), avg[0]],
          [h('p', { class: 'eyebrow' }, `Meet ${r.who}`), h('h1', { class: 'big sm' }, `${r.who} ${preset[1]}.`), avg[1]],
@@ -682,7 +701,7 @@ function renderQ() {
   } else {
     const rule = r.say || (generic ? `${r.question.replace(/^Applies to /, '').replace(/^./, c => c.toUpperCase())}: ${lower1(r.effect)}.` : `If someone answers \u201C${r.answer}\u201D to \u201C${r.question}\u201D: ${lower1(r.effect)}.`);
     const aq = AQ[r.rule_id];
-    top = aq ? [h('h1', { class: 'big sm' }, aq[0](r.who))] : [h('p', { class: 'kicker' }, built ? 'A rule in the bed today' : 'A proposed rule'), h('h1', { class: 'big sm' }, rule.replace(/\.\.$/, '.')), h('p', { class: 'reason' }, r.plain_explanation)];
+    top = aq ? [h('h1', { class: 'big sm' }, aq[0](r.who)), careNote(r)] : [h('p', { class: 'kicker' }, built ? 'A rule in the bed today' : 'A proposed rule'), h('h1', { class: 'big sm' }, rule.replace(/\.\.$/, '.')), h('p', { class: 'reason' }, r.plain_explanation)];
     if (r.kind === 'tune') {
       const tol = r.unit.startsWith('allowed alignment');
       ask = 'Is that the right size?';
