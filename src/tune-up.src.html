@@ -685,6 +685,9 @@ html.fit .pop { right: var(--f4); top: auto; bottom: var(--f5); font-size: 34px;
 html.fit .pop { font-size: 34px; right: var(--f6); }
 @keyframes pop { 0% { opacity: 0; translate: 0 -8px; scale: .8; } 18% { opacity: 1; translate: 0 0; scale: 1.08; } 70% { opacity: 1; scale: 1; } 100% { opacity: 0; translate: 0 13px; } }
 .demo { padding-top: var(--f4); } html.fit .demo { padding-top: var(--f3); }
+.quad.levels { grid-template-columns: repeat(5, minmax(0, 1fr)); } .quad.levels .opt { min-height: 89px; padding: var(--f3) var(--f2); text-align: center; justify-items: center; align-content: center; }
+.quad.levels .opt b { font-size: 17px; line-height: 1.15; } .quad.levels .opt span { font-size: 12px; }
+@media (max-width: 699px) { .quad.levels { grid-template-columns: repeat(3, minmax(0, 1fr)); } .quad.levels .opt:nth-child(n+4) { grid-row: 2; } .quad.levels .opt b { font-size: 15px; } }
 </style>
 
 <header class="top wrap">

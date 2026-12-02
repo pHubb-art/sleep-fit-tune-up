@@ -685,6 +685,9 @@ html.fit .pop { right: var(--f4); top: auto; bottom: var(--f5); font-size: 34px;
 html.fit .pop { font-size: 34px; right: var(--f6); }
 @keyframes pop { 0% { opacity: 0; translate: 0 -8px; scale: .8; } 18% { opacity: 1; translate: 0 0; scale: 1.08; } 70% { opacity: 1; scale: 1; } 100% { opacity: 0; translate: 0 13px; } }
 .demo { padding-top: var(--f4); } html.fit .demo { padding-top: var(--f3); }
+.quad.levels { grid-template-columns: repeat(5, minmax(0, 1fr)); } .quad.levels .opt { min-height: 89px; padding: var(--f3) var(--f2); text-align: center; justify-items: center; align-content: center; }
+.quad.levels .opt b { font-size: 17px; line-height: 1.15; } .quad.levels .opt span { font-size: 12px; }
+@media (max-width: 699px) { .quad.levels { grid-template-columns: repeat(3, minmax(0, 1fr)); } .quad.levels .opt:nth-child(n+4) { grid-row: 2; } .quad.levels .opt b { font-size: 15px; } }
 </style>
 
 <header class="top wrap">
@@ -748,14 +751,14 @@ html.fit .pop { font-size: 34px; right: var(--f6); }
     <div class="doc wrap">
       <h1>How it works</h1>
       <section><h2>Why we are doing this</h2><p>We are writing the rules for Sleep Fit, the fitting that turns a sleeper's answers into a bed. To write them well we need a database of what the team actually believes. Every answer you give here goes into that database.</p><p><b>Tuned</b> is how full that database is. A rule counts as tuned once at least three teammates have answered it and clearly agree. The goal is 100%.</p></section>
-      <section><h2>What is behind it</h2><p>A table of rules and a set of body types. 61 rules are already built, with numbers one developer set by hand. 68 are proposed and have no weight yet, including 15 new ones for the lineup of 2 December. This game asks the whole team about the rules that are judgment calls, and about the three zones of the bed for each body type in each of the three sleeping positions.</p></section>
+      <section><h2>What is behind it</h2><p>A table of rules and a set of body types. 61 rules are already built, with numbers one developer set by hand. 68 are proposed and have no weight yet, including 15 new ones for the lineup of 2 December (7 of them are asked here). This game asks the whole team about the rules that are judgment calls, and about the three zones of the bed for each body type in each of the three sleeping positions.</p></section>
       <section><h2>The questions</h2>
         <p><b>Meet a sleeper.</b> Most questions show you one person: a body type, a sleeping style or something they told us. Everything else about them is average: height, weight and shape. The line under their name shows where that part of the bed starts, Medium on top and Firm underneath, which is what an average back sleeper gets. You say whether one layer should go softer, go firmer, or stay. If you pick softer or firmer, you say by how much. You do not see the draft number until after you answer, so your gut is not steered.</p>
         <p><b>Body types.</b> You meet a sleeper, their build and how they sleep, and you set one zone of the bed: the top layer and the support under it. A few times per round you build a whole bed, all three zones on one screen. The zones are the top zone (shoulders), the center zone (hips) and the bottom zone (legs).</p>
         <p><b>Should it steer the bed.</b> For preferences like sleeping hot or wanting natural materials. You say whether the answer should count, and how hard.</p>
         <p><b>Keep it or drop it.</b> For fixed rules with no number, like an allergy ruling out natural latex foam.</p>
-        <p><b>Care questions.</b> New for the lineup of 2 December: pressure points, injuries, arthritis, neck and lower back pain, and a past injury or surgery (today that one sends the person to a store fitting). They ask how you, as a bed builder, would adjust comfort and support. It is expert build advice, not medical advice.</p>
-        <p><b>Which bed to suggest.</b> There are three beds, all on the same butterfly coil with one comfort block per zone: Natural (natural latex foam under a quilted wool top), Performance (memory foam under a smooth top) and Hybrid (hybrid foam, a blend of memory foam with a latex feel, under a smooth top). Any block can be swapped for another foam. These questions decide which bed Sleep Fit suggests first.</p>
+        <p><b>Care questions.</b> Pressure points, lower back and neck pain, arthritis, sore knees. Each one is about one zone (shoulders, hips or legs): you pick the firmness you would build in that zone's block, from Plush to Firm on top or Medium to Extra Firm for the support. It is expert build advice, not medical advice. A past injury or surgery is not asked: Sleep Fit sends that person to a store fitting.</p>
+        <p><b>The bed.</b> One comfort block per zone on the butterfly coil, under a fixed top. The questions about which whole bed to suggest (Natural, Performance or Hybrid) are no longer asked; the game is about zones and firmness. Answers already given to them are kept.</p>
         <p><b>Assumed:</b> the game is about our top model: three zones on each side, two sides, six zones in all. How the bed is constructed is not up for a vote here, so the 7 construction rules are not asked. Since 2 December the bed has one comfort block per zone and one support (the butterfly coil), so the questions about a second comfort layer or choosing a support are no longer asked. Answers already given to them are kept.</p>
         <p><b>Not asked:</b> 23 technical rules under the hood, like load multipliers and penalties. They are not gut calls, so they stay as drafted for the product team. Also not asked: 6 rules about material differences and the guided builder, which the builders will weight later. Spine alignment is asked, in plain words.</p></section>
       <section><h2>The house rules</h2><p><b>One voice each.</b> Every person counts once per rule. Nobody can confirm a rule alone: it takes at least three different teammates who agree. Playing under the same name on a phone and a laptop still counts once.</p><p><b>You can change your mind.</b> Right after an answer, tap Change my answer. Later, open Review or change my answers on the start screen or after a round. You can change one answer, remove it, or delete all of yours and start over.</p><p><b>It never runs out.</b> Once you have answered everything, the questions come back with a different person and different wording. If you give the same answer you are consistent, and that earns a few points. If you change your mind, your new answer replaces the old one.</p></section>
@@ -881,7 +884,10 @@ RULES.forEach(r => { r.raw = {}; ['question', 'answer', 'effect', 'plain_explana
 const BY_ID = Object.fromEntries(RULES.map(r => [r.rule_id, r]));
 /* lineup of 2 December: one comfort block per zone on the butterfly coil, under a fixed top (quilted wool for Natural, smooth for Performance and Hybrid).
    There is no second comfort layer and no choice of support, so these questions are no longer asked. Answers already given are kept and still show in the team results. */
-const RETIRED = new Set(['NEW-28', 'NEW-32', 'NEW-34', 'NEW-46']);
+const RETIRED = new Set(['NEW-28', 'NEW-32', 'NEW-34', 'NEW-46',
+  /* Patrick, 2 Dec: care questions are about zones and firmness levels, not the whole bed. The which-bed questions, the pillow advice and the
+     whole-bed injury question are no longer asked; answers already given are kept and still show in the team results. */
+  'BED-01', 'BED-02', 'BED-03', 'BED-04', 'BED-05', 'BED-06', 'CARE-04b', 'CARE-07']);
 RULES.forEach(r => { r.retired = RETIRED.has(r.rule_id); r.care = /^(CARE|BED)-/.test(r.rule_id); });
 /* the technical numbers (load multipliers, penalties, tolerances) are not gut calls, so the game does not ask them */
 /* construction is not up for a vote: the game assumes the top model (three zones a side, two sides), so the standard build rules are not asked */
@@ -1406,8 +1412,15 @@ function valuePhrase(r) {
   return `${fmt(v)} ${u}`;
 }
 const whole = r => ['All zones', 'Whole side', 'Whole bed'].includes(r.zone);
+const careZone = r => r.zone === 'All zones' ? 'every zone' : `the ${(ZONE_NAME[r.zone] || r.zone).toLowerCase()} (${r.zone.toLowerCase()})`;
+/* care questions are answered as a firmness level for one zone's block. The five levels map onto the same stored answers as softer / keep / firmer
+   (a full step, half a step), so saved answers read the same. */
+function careLevels(r) {
+  const sup = r.layer === 'Support', L = sup ? ['Medium', 'Firm', 'Extra Firm'] : ['Plush', 'Medium', 'Firm'];
+  return [[L[0], 'softer', 2], [`Between ${L[0]} and ${L[1]}`, 'softer', 1], [L[1], 'same', null], [`Between ${L[1]} and ${L[2]}`, 'firmer', 1], [L[2], 'firmer', 2]];
+}
 /* care and which-bed questions: the experts' build call, never medical advice */
-const careNote = r => r.care ? h('p', { class: 'gen' }, h('b', null, r.rule_id.startsWith('BED') ? 'Which bed to suggest.' : 'A care question.'), r.rule_id.startsWith('BED') ? ' Natural (natural latex foam, quilted wool top), Performance (memory foam) or Hybrid (' + HYB + '), all on the butterfly coil. Any block can still be swapped.' : ` Your call as a bed builder on comfort and support, not medical advice. Assume ${r.who} sleeps in all positions.`) : null;
+const careNote = r => r.care ? h('p', { class: 'gen' }, h('b', null, r.rule_id.startsWith('BED') ? 'Which bed to suggest.' : `A care question for ${careZone(r)}.`), r.rule_id.startsWith('BED') ? ' Natural (natural latex foam, quilted wool top), Performance (memory foam) or Hybrid (' + HYB + '), all on the butterfly coil. Any block can still be swapped.' : ` Pick the firmness you would build there. Your call as a bed builder, not medical advice. Assume ${r.who} sleeps in all positions.`) : null;
 function placeWords(r) {
   const who = r.who + '\u2019s', support = r.layer === 'Support', both = r.layer.startsWith('Comfort and s');
   if (whole(r)) return both ? `${who} whole side of the bed` : `${support ? 'the support' : 'the top layer'} across ${who} whole side`;
@@ -1470,6 +1483,11 @@ function renderQ() {
          [h('h1', { class: 'big sm' }, `Picture this: ${r.who} ${preset[1]}.`), avg[2]]][va % 3]
       : r.al ? [h('p', { class: 'kicker' }, 'For every sleeper'), h('h1', { class: 'big sm' }, r.al.head)]
       : [h('p', { class: 'kicker' }, `We ask ${r.who}:`), h('h1', { class: 'big sm' }, r.question), h('p', { class: 'ansline' }, `${r.who} says: `, h('b', null, `\u201C${r.answer}\u201D`))];
+    if (r.kind === 'feel' && r.care) {
+      const sup = r.layer === 'Support', lv = careLevels(r), on = lock ? lv.findIndex(x => x[1] === mineV.c && (x[2] == null ? true : x[2] === mineV.s)) : -1;
+      ask = `${r.zone === 'All zones' ? 'In every zone' : (ZONE_NAME[r.zone] || r.zone) + ' (' + r.zone.toLowerCase() + ')'}, the ${sup ? 'support' : 'top layer'} should be`;
+      body = [h('div', { class: 'quad levels' }, lv.map((x, i) => opt('l' + i, x[0], x[1] === 'same' ? 'Keep it' : '', () => answer(x[1], x[2] == null ? undefined : x[2]), on === i)))];
+    } else
     if (r.kind === 'feel') {
       const both = r.layer.startsWith('Comfort and s'), sup = r.layer === 'Support', base = sup ? 'Firm' : 'Medium', what = both ? 'The bed there' : sup ? 'The support' : 'The top layer';
       ask = [`${what} should be`, `${what}: what would you do?`, `Would you change ${what.toLowerCase()}?`][(va + (va > 2 ? 1 : 0)) % 3];
@@ -1541,6 +1559,7 @@ function answer(c, s, v) {
 function mineLabel(r, m) {
   const sz = (list) => m.s != null && list[m.s] ? ', ' + list[m.s][0].toLowerCase() : '';
   if (r.kind === 'pair') return pairName(+m.c[1], +m.c[2]);
+  if (r.kind === 'feel' && r.care) { const x = careLevels(r).find(x => x[1] === m.c && (x[2] == null || x[2] === m.s)); if (x) return x[0]; }
   if (r.kind === 'feel') return ({ softer: 'Softer', same: 'No change', firmer: 'Firmer' })[m.c] + (m.c === 'same' ? '' : sz(FEEL_SIZES));
   if (r.kind === 'pull') return m.c === 'yes' ? 'Yes' + sz(r.al ? ALIGN_SIZES : PULL_SIZES) : 'No';
   return m.c === 'keep' ? 'Yes' : 'No';

@@ -107,7 +107,10 @@ RULES.forEach(r => { r.raw = {}; ['question', 'answer', 'effect', 'plain_explana
 const BY_ID = Object.fromEntries(RULES.map(r => [r.rule_id, r]));
 /* lineup of 2 December: one comfort block per zone on the butterfly coil, under a fixed top (quilted wool for Natural, smooth for Performance and Hybrid).
    There is no second comfort layer and no choice of support, so these questions are no longer asked. Answers already given are kept and still show in the team results. */
-const RETIRED = new Set(['NEW-28', 'NEW-32', 'NEW-34', 'NEW-46']);
+const RETIRED = new Set(['NEW-28', 'NEW-32', 'NEW-34', 'NEW-46',
+  /* Patrick, 2 Dec: care questions are about zones and firmness levels, not the whole bed. The which-bed questions, the pillow advice and the
+     whole-bed injury question are no longer asked; answers already given are kept and still show in the team results. */
+  'BED-01', 'BED-02', 'BED-03', 'BED-04', 'BED-05', 'BED-06', 'CARE-04b', 'CARE-07']);
 RULES.forEach(r => { r.retired = RETIRED.has(r.rule_id); r.care = /^(CARE|BED)-/.test(r.rule_id); });
 /* the technical numbers (load multipliers, penalties, tolerances) are not gut calls, so the game does not ask them */
 /* construction is not up for a vote: the game assumes the top model (three zones a side, two sides), so the standard build rules are not asked */
@@ -632,8 +635,15 @@ function valuePhrase(r) {
   return `${fmt(v)} ${u}`;
 }
 const whole = r => ['All zones', 'Whole side', 'Whole bed'].includes(r.zone);
+const careZone = r => r.zone === 'All zones' ? 'every zone' : `the ${(ZONE_NAME[r.zone] || r.zone).toLowerCase()} (${r.zone.toLowerCase()})`;
+/* care questions are answered as a firmness level for one zone's block. The five levels map onto the same stored answers as softer / keep / firmer
+   (a full step, half a step), so saved answers read the same. */
+function careLevels(r) {
+  const sup = r.layer === 'Support', L = sup ? ['Medium', 'Firm', 'Extra Firm'] : ['Plush', 'Medium', 'Firm'];
+  return [[L[0], 'softer', 2], [`Between ${L[0]} and ${L[1]}`, 'softer', 1], [L[1], 'same', null], [`Between ${L[1]} and ${L[2]}`, 'firmer', 1], [L[2], 'firmer', 2]];
+}
 /* care and which-bed questions: the experts' build call, never medical advice */
-const careNote = r => r.care ? h('p', { class: 'gen' }, h('b', null, r.rule_id.startsWith('BED') ? 'Which bed to suggest.' : 'A care question.'), r.rule_id.startsWith('BED') ? ' Natural (natural latex foam, quilted wool top), Performance (memory foam) or Hybrid (' + HYB + '), all on the butterfly coil. Any block can still be swapped.' : ` Your call as a bed builder on comfort and support, not medical advice. Assume ${r.who} sleeps in all positions.`) : null;
+const careNote = r => r.care ? h('p', { class: 'gen' }, h('b', null, r.rule_id.startsWith('BED') ? 'Which bed to suggest.' : `A care question for ${careZone(r)}.`), r.rule_id.startsWith('BED') ? ' Natural (natural latex foam, quilted wool top), Performance (memory foam) or Hybrid (' + HYB + '), all on the butterfly coil. Any block can still be swapped.' : ` Pick the firmness you would build there. Your call as a bed builder, not medical advice. Assume ${r.who} sleeps in all positions.`) : null;
 function placeWords(r) {
   const who = r.who + '\u2019s', support = r.layer === 'Support', both = r.layer.startsWith('Comfort and s');
   if (whole(r)) return both ? `${who} whole side of the bed` : `${support ? 'the support' : 'the top layer'} across ${who} whole side`;
@@ -696,6 +706,11 @@ function renderQ() {
          [h('h1', { class: 'big sm' }, `Picture this: ${r.who} ${preset[1]}.`), avg[2]]][va % 3]
       : r.al ? [h('p', { class: 'kicker' }, 'For every sleeper'), h('h1', { class: 'big sm' }, r.al.head)]
       : [h('p', { class: 'kicker' }, `We ask ${r.who}:`), h('h1', { class: 'big sm' }, r.question), h('p', { class: 'ansline' }, `${r.who} says: `, h('b', null, `\u201C${r.answer}\u201D`))];
+    if (r.kind === 'feel' && r.care) {
+      const sup = r.layer === 'Support', lv = careLevels(r), on = lock ? lv.findIndex(x => x[1] === mineV.c && (x[2] == null ? true : x[2] === mineV.s)) : -1;
+      ask = `${r.zone === 'All zones' ? 'In every zone' : (ZONE_NAME[r.zone] || r.zone) + ' (' + r.zone.toLowerCase() + ')'}, the ${sup ? 'support' : 'top layer'} should be`;
+      body = [h('div', { class: 'quad levels' }, lv.map((x, i) => opt('l' + i, x[0], x[1] === 'same' ? 'Keep it' : '', () => answer(x[1], x[2] == null ? undefined : x[2]), on === i)))];
+    } else
     if (r.kind === 'feel') {
       const both = r.layer.startsWith('Comfort and s'), sup = r.layer === 'Support', base = sup ? 'Firm' : 'Medium', what = both ? 'The bed there' : sup ? 'The support' : 'The top layer';
       ask = [`${what} should be`, `${what}: what would you do?`, `Would you change ${what.toLowerCase()}?`][(va + (va > 2 ? 1 : 0)) % 3];
@@ -767,6 +782,7 @@ function answer(c, s, v) {
 function mineLabel(r, m) {
   const sz = (list) => m.s != null && list[m.s] ? ', ' + list[m.s][0].toLowerCase() : '';
   if (r.kind === 'pair') return pairName(+m.c[1], +m.c[2]);
+  if (r.kind === 'feel' && r.care) { const x = careLevels(r).find(x => x[1] === m.c && (x[2] == null || x[2] === m.s)); if (x) return x[0]; }
   if (r.kind === 'feel') return ({ softer: 'Softer', same: 'No change', firmer: 'Firmer' })[m.c] + (m.c === 'same' ? '' : sz(FEEL_SIZES));
   if (r.kind === 'pull') return m.c === 'yes' ? 'Yes' + sz(r.al ? ALIGN_SIZES : PULL_SIZES) : 'No';
   return m.c === 'keep' ? 'Yes' : 'No';
