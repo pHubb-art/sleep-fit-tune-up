@@ -8,6 +8,13 @@ presets = [dict(zip(prows[0], r)) for r in prows[1:] if r[0] and str(r[0]).start
 rows = list(ws.iter_rows(values_only=True)); cols = rows[0]
 rules = [dict(zip(cols, r)) for r in rows[1:] if r[0]]
 for r in rules: r['team_weight'] = None; r['team_notes'] = None
+# rows the game asks before they reach the shared rule table; skipped automatically once the table has them
+EXTRA = [{'rule_id': 'CARE-07', 'status': 'Proposed', 'chapter': 'Your body', 'question': 'Anything your bed should go easy on?', 'answer': 'A past injury or surgery', 'zone': 'Any zone', 'layer': 'Comfort and support',
+  'effect': 'Add a default bed change', 'current_value': None, 'unit': 'rule', 'team_weight': None, 'team_notes': None,
+  'plain_explanation': 'Today the fitting changes nothing for a past injury or surgery and sends the person to a store fitting. The team votes on whether there should also be a default change.',
+  'source': 'Concept site fitting, 2 December 2026 (store-fitting referral). Added to the Tune-Up game first.', 'review_flag': 'Not yet in the rule table file.'}]
+have = {r['rule_id'] for r in rules}
+rules += [dict(zip(cols, [x.get(c) for c in cols])) for x in EXTRA if x['rule_id'] not in have]
 logo = (root/'design-system/logo/lockup-together-bed.svg').read_text()
 logo = re.sub(r'\s+xmlns:c2pa="[^"]*"', '', logo).replace('fill="#231f20"', 'fill="currentColor"')
 logo = re.sub(r'<\?xml[^>]*\?>', '', logo).strip()

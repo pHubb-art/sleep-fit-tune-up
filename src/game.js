@@ -72,6 +72,7 @@ const AQ = {
   'CARE-03b': [w => `${w} has lower back pain.`, 'Should the top layer at the hips never go softer than Medium, whatever else the answers say?'],
   'CARE-04a': [w => `${w} has neck pain.`, 'Should the top layer at the shoulders never go firmer than Medium?'],
   'CARE-04b': [w => `${w} has neck pain.`, 'Should the results also give pillow advice, since the pillow matters as much as the bed?'],
+  'CARE-07': [w => `${w} has had a past injury or surgery.`, 'Today Sleep Fit leaves the bed as it is and suggests a fitting in a store. Should there also be a default change to the bed?'],
   'BED-01': [w => `${w} has an allergy to natural latex foam.`, 'Should we suggest the Performance bed (memory foam, smooth top), and never use natural latex foam in any block?'],
   'BED-02': [w => `${w} is sensitive to wool.`, 'The Natural bed has a quilted wool top. Should we suggest the Performance bed instead?'],
   'BED-03': [w => `${w} has pressure points at the shoulders or hips, or sore joints.`, 'Should we suggest the Performance bed, since memory foam is what builders reach for first for pressure?'],
@@ -79,7 +80,7 @@ const AQ = {
   'BED-05': [w => `${w} likes to sink into the bed.`, 'Should we suggest the Performance bed, since memory foam lets you sink in?'],
   'BED-06': [() => 'Nothing in the answers points to one bed.', 'Should we suggest the bed they came to look at, or the Hybrid if they did not pick one?']
 };
-const AGREE_NEW = new Set(['CARE-03b','CARE-04a','CARE-04b','BED-01','BED-02','BED-03','BED-04','BED-05','BED-06','NEW-43','NEW-46','NEW-47','NEW-01','NEW-07','NEW-12','NEW-24','NEW-25','NEW-27','NEW-28','NEW-29','NEW-30','NEW-31','NEW-32','NEW-34','NEW-35','NEW-36','NEW-37','NEW-38']);
+const AGREE_NEW = new Set(['CARE-07','CARE-03b','CARE-04a','CARE-04b','BED-01','BED-02','BED-03','BED-04','BED-05','BED-06','NEW-43','NEW-46','NEW-47','NEW-01','NEW-07','NEW-12','NEW-24','NEW-25','NEW-27','NEW-28','NEW-29','NEW-30','NEW-31','NEW-32','NEW-34','NEW-35','NEW-36','NEW-37','NEW-38']);
 RULES.forEach((r, i) => {
   const num = typeof r.current_value === 'number' && r.current_value !== 0, built = r.status === 'Built';
   r.dir = /soft/i.test(r.effect) ? 'softer' : 'firmer';
