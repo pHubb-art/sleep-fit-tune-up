@@ -153,6 +153,11 @@ textarea.field { flex-basis: 100%; min-height: 92px; font-size: 13px; font-famil
 .zone { display: grid; gap: 8px; padding: 14px 16px 16px; border-radius: 22px; corner-shape: squircle; background: var(--glass, rgb(255 255 255 / .6)); box-shadow: var(--lift); }
 .zname { font-family: var(--head); font-weight: 400; font-size: 19px; display: flex; gap: 8px; align-items: baseline; margin: 0; } .zname span { font-family: inherit; font-size: 13.5px; color: var(--mute); }
 .bedrow { display: grid; grid-template-columns: 4.6em minmax(0, 1fr); gap: 10px; align-items: center; } .bedrow em { font-style: normal; font-size: 13px; font-weight: 600; color: var(--mute); }
+.bedrow em small { display: block; font-weight: 400; font-size: 12px; }
+.quint { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+.zone .quint .opt { min-height: 46px; padding: 8px 2px; text-align: center; justify-items: center; box-shadow: none; background: rgb(255 255 255 / .7); -webkit-backdrop-filter: none; backdrop-filter: none; }
+.zone .quint .opt b { font-size: 13.5px; } .zone .quint .opt[aria-pressed="true"] { background: var(--ink); color: #fff; }
+@media (min-width: 1080px) { .zone .quint .opt { min-height: 50px; } .zone .quint .opt b { font-size: 16px; } .zone.crow { grid-template-columns: 13.5em minmax(0, 1fr); align-items: center; padding: 10px 14px 10px 18px; } .zone.crow .zname { display: grid; gap: 2px; } }
 .zone .trio.tight .opt { min-height: 46px; padding: 8px 4px; box-shadow: none; background: rgb(255 255 255 / .7); } .zone .trio.tight .opt[aria-pressed="true"] { background: var(--ink); color: #fff; } .zone .trio.tight .opt b { font-size: 15px; }
 #bed-done:disabled { opacity: .45; }
 @media (min-width: 1080px) { .zone .trio.tight .opt { min-height: 54px; } .zone .trio.tight .opt b { font-size: 17px; } .bedrow { grid-template-columns: 6em minmax(0, 1fr); } .bedrow em { font-size: 15px; } }
@@ -389,7 +394,7 @@ body.team .stack.k1 { left: 40vw; top: -20vh; } body.team .stack.k2 { left: -30v
 * { corner-shape: squircle; }
 body { background: var(--linen); }
 .stage { display: none; }
-.qcard, .opt, .reveal, .tile, .board, .doc section, .hud, .side, .dcard, .chips button, .mid .link, h2.ask.solo, .tz, .zone .trio.tight .opt, .tiles.mini .tile, .mine li, .r, .zone {
+.qcard, .opt, .reveal, .tile, .board, .doc section, .hud, .side, .dcard, .chips button, .mid .link, h2.ask.solo, .tz, .zone .trio.tight .opt, .zone .quint .opt, .tiles.mini .tile, .mine li, .r, .zone {
   -webkit-backdrop-filter: none; backdrop-filter: none; background: var(--linen); }
 .big, .ask, .h2, .opt b, .reveal h3, .tile b, .board li::before, .board strong, .scoreline, .count b, .dash-h, .dash-h2, .lead-name, .tpct, .pname, .zname, .legend b, .mine li strong, .steps b, .doc h2, .hero h1, .doc h1, .ansline b, .pop, .ringmid b, .lead-pts strong { font-family: var(--head); font-weight: 600; letter-spacing: -.025em; }
 .big, .dash-h, .lead-name, .tpct, .scoreline, .count b { letter-spacing: -.035em; }

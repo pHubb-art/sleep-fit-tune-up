@@ -50,7 +50,10 @@ const P = {
   'NEW-44': sore('a sore neck'), 'NEW-45': sore('sore hips and pressure points'),
   /* care questions (lineup of 2 Dec): pressure points, injuries, arthritis, lower back pain. Expert build advice, not medical advice. */
   'CARE-01': ['care', 'feels pressure points at the shoulders'], 'CARE-02': ['care', 'feels pressure points at the hips'], 'CARE-03a': ['care', 'has lower back pain'],
-  'CARE-05': ['care', 'has arthritis, with sore joints all over'], 'CARE-06': ['care', 'has sore knees and legs']
+  'CARE-05': ['care', 'has arthritis, with sore joints all over'], 'CARE-06': ['care', 'has sore knees and legs'],
+  /* Patrick, 2 Dec: one need, one zone. How would you set that zone's block for it? */
+  'CARE-07S': ['care', 'has had an injury or surgery at a shoulder'], 'CARE-07H': ['care', 'has had an injury or surgery at a hip or the lower back'], 'CARE-07K': ['care', 'has had an injury or surgery at a knee'],
+  'CARE-08S': ['care', 'has arthritis in a shoulder'], 'CARE-08H': ['care', 'has arthritis in a hip'], 'CARE-08K': ['care', 'has arthritis in the knees']
 };
 /* yes or no rules, told as a sleeper: [what we know, the question] */
 const AQ = {
@@ -112,6 +115,13 @@ const RETIRED = new Set(['NEW-28', 'NEW-32', 'NEW-34', 'NEW-46',
      whole-bed injury question are no longer asked; answers already given are kept and still show in the team results. */
   'BED-01', 'BED-02', 'BED-03', 'BED-04', 'BED-05', 'BED-06', 'CARE-04b', 'CARE-07']);
 RULES.forEach(r => { r.retired = RETIRED.has(r.rule_id); r.care = /^(CARE|BED)-/.test(r.rule_id); });
+/* rapid-fire care screens: one need, each place it can show up, each place set as its own zone in one go. Every row is still its own rule
+   and is saved as its own answer, exactly as if it had been asked alone. */
+const CARE_GROUPS = [
+  { ids: ['CARE-01', 'CARE-02', 'CARE-06'], head: w => `${w} wakes up with pressure points.`, rows: ['At the shoulders', 'At the hips', 'At the knees and legs'] },
+  { ids: ['CARE-08S', 'CARE-08H', 'CARE-08K', 'CARE-05'], head: w => `${w} has arthritis.`, rows: ['In a shoulder', 'In a hip', 'In the knees', 'In joints all over'] },
+  { ids: ['CARE-07S', 'CARE-07H', 'CARE-07K'], head: w => `${w} has had an injury or surgery.`, rows: ['At a shoulder', 'At a hip or the lower back', 'At a knee'] }
+].map(g => ({ ...g, rules: g.ids.map(id => BY_ID[id]).filter(Boolean) })).filter(g => g.rules.length > 1);
 /* the technical numbers (load multipliers, penalties, tolerances) are not gut calls, so the game does not ask them */
 /* construction is not up for a vote: the game assumes the top model (three zones a side, two sides), so the standard build rules are not asked */
 const ASSUMED = new Set(['NEW-29', 'NEW-30', 'NEW-31', 'NEW-35', 'NEW-36', 'NEW-37', 'NEW-38']);
@@ -643,7 +653,7 @@ function careLevels(r) {
   return [[L[0], 'softer', 2], [`Between ${L[0]} and ${L[1]}`, 'softer', 1], [L[1], 'same', null], [`Between ${L[1]} and ${L[2]}`, 'firmer', 1], [L[2], 'firmer', 2]];
 }
 /* care and which-bed questions: the experts' build call, never medical advice */
-const careNote = r => r.care ? h('p', { class: 'gen' }, h('b', null, r.rule_id.startsWith('BED') ? 'Which bed to suggest.' : `A care question for ${careZone(r)}.`), r.rule_id.startsWith('BED') ? ' Natural (natural latex foam, quilted wool top), Performance (memory foam) or Hybrid (' + HYB + '), all on the butterfly coil. Any block can still be swapped.' : ` Pick the firmness you would build there. Your call as a bed builder, not medical advice. Assume ${r.who} sleeps in all positions.`) : null;
+const careNote = r => r.care ? h('p', { class: 'gen' }, h('b', null, r.rule_id.startsWith('BED') ? 'Which bed to suggest.' : `A care question for ${careZone(r)}.`), r.rule_id.startsWith('BED') ? ' Natural (natural latex foam, quilted wool top), Performance (memory foam) or Hybrid (' + HYB + '), all on the butterfly coil. Any block can still be swapped.' : ` Each zone is its own block, so only this zone changes. Pick the firmness you would build there. Your call as a bed builder, not medical advice. Assume ${r.who} sleeps in all positions.`) : null;
 function placeWords(r) {
   const who = r.who + '\u2019s', support = r.layer === 'Support', both = r.layer.startsWith('Comfort and s');
   if (whole(r)) return both ? `${who} whole side of the bed` : `${support ? 'the support' : 'the top layer'} across ${who} whole side`;
@@ -655,9 +665,11 @@ function next() {
   if (S.ptsAt == null) { const me0 = scores().find(x => x.me); S.ptsAt = me0 ? me0.pts : 0; }
   const p = pick();
   if (!p) return allDone();
-  /* a few whole-bed screens for variety: a body type in its usual sleeping position is asked as one bed (three zones at once),
-     as long as none of its zones has been answered or skipped. Everything else stays a quick one-zone question. */
-  if (p.r.kind === 'pair' && p.r.own && !p.again && !p.lap) { const sib = RULES.filter(x => x.pre === p.r.pre); if (sib.every(x => !S.mine[x.rule_id] && !S.skipped.has(x.rule_id))) { p.bed = sib; p.r = sib[0]; p.tag = 'The whole bed'; } }
+  /* rapid fire, to keep it light (Patrick, 2 Dec): a body type in a sleeping position is asked as one bed, three zones on one screen,
+     whenever none of its zones has been answered or skipped yet. Care needs are asked the same way: one need, a zone per row. */
+  const fresh = list => list.every(x => !x.retired && !S.mine[x.rule_id] && !S.skipped.has(x.rule_id));
+  if (p.r.kind === 'pair' && !p.again && !p.lap) { const sib = RULES.filter(x => x.pre === p.r.pre); if (fresh(sib)) { p.bed = sib; p.r = sib[0]; p.tag = 'Rapid fire · the whole bed'; } }
+  if (p.r.care && p.r.kind === 'feel' && !p.again && !p.lap) { const g = CARE_GROUPS.find(g => g.ids.includes(p.r.rule_id)); if (g && fresh(g.rules)) { p.grp = g; p.r = g.rules[0]; p.tag = 'Rapid fire · zone by zone'; } }
   const seen = ls.get('tb-seen') || {}; p.va = seen[p.r.rule_id] || 0;
   S.phase = 'q'; S.cur = p; p.pend = null; $('v-play').classList.remove('is-intro');
   renderQ(); pulse(); window.scrollTo({ top: 0 });
@@ -670,18 +682,36 @@ function renderQ() {
   const sizes = (list, cls) => h('div', { class: cls + ' sizes' }, list.map((z, i) => opt(i, z[0], z[1], () => answer(S.cur.pend, i), lock && mineV.s === i)));
   let top, ask, sub = null, body, mid = null;
   const va = S.cur.va || 0;
+  if (S.cur.grp) {
+    const g = S.cur.grp, rs = g.rules, find = (q, m) => careLevels(q).findIndex(x => x[1] === m.c && (x[2] == null || x[2] === m.s));
+    const qg = lock ? rs.map(q => find(q, S.mine[q.rule_id])) : (S.cur.qg || (S.cur.qg = rs.map(() => null)));
+    const n = qg.filter(x => x != null).length, set = (i, x) => e => { if (S.phase !== 'q') return; S.cur.qg[i] = x; sfx('tap'); buzz(8);
+      const row = e && e.currentTarget && e.currentTarget.parentNode, done = $('bed-done'); if (!row || !done) return renderQ();
+      [...row.children].forEach((b, k) => b.setAttribute('aria-pressed', k === x ? 'true' : 'false'));
+      const k = S.cur.qg.filter(v => v != null).length; done.disabled = k < rs.length; done.textContent = k < rs.length ? `${k} of ${rs.length} picked` : 'Lock it in'; };
+    top = [h('h1', { class: 'big sm' }, g.head(r.who)), h('p', { class: 'gen' }, h('b', null, 'Zone by zone.'), ` Each row is one place it could show up. Set the firmness of that zone’s block only; the rest of the bed stays as the answers built it. Your call as a bed builder, not medical advice.`)];
+    ask = `Where it shows up, how would you set that zone?`;
+    sub = 'Today that zone is Medium on top, Firm support.';
+    body = [rs.map((q, i) => { const sup = q.layer === 'Support', lv = careLevels(q), zw = q.zone === 'All zones' ? 'Every zone' : (ZONE_NAME[q.zone] || q.zone);
+        return h('div', { class: 'zone crow' }, h('h2', { class: 'zname' }, g.rows[i], h('span', null, `${zw}, ${sup ? 'support' : 'top layer'}`)),
+          h('div', { class: 'quint' }, lv.map((x, k) => { const b = opt('g' + i + k, x[0].startsWith('Between') ? 'Between' : x[0], '', set(i, k), qg[i] === k); b.setAttribute('aria-label', x[0]); return b; }))); }),
+      lock ? null : h('button', { class: 'btn', type: 'button', id: 'bed-done', disabled: n < rs.length, onclick: answerGroup }, n < rs.length ? `${n} of ${rs.length} picked` : 'Lock it in')];
+  } else
   if (S.cur.bed) {
     const pre = r.pre, who = r.who, pos = r.pos.toLowerCase(), bed = S.cur.bed;
     const qb = lock ? bed.map(x => [+S.mine[x.rule_id].c[1], +S.mine[x.rule_id].c[2]]) : (S.cur.qb || (S.cur.qb = [[null, null], [null, null], [null, null]]));
-    const n = qb.flat().filter(x => x != null).length, set = (z, L, x) => e => { if (S.phase !== 'q') return; S.cur.qb[z][L] = x; sfx('tap'); buzz(8);
+    const n = qb.flat().filter(x => x != null).length, set = (z, L, x) => e => { if (S.phase !== 'q') return; sfx('tap'); buzz(8);
+      /* the first pick in a layer fills all three zones, then any zone can be changed on its own */
+      if (S.cur.qb.every(q => q[L] == null)) { S.cur.qb.forEach(q => { q[L] = x; }); return renderQ(); }
+      S.cur.qb[z][L] = x;
       const row = e && e.currentTarget && e.currentTarget.parentNode, done = $('bed-done'); if (!row || !done) return renderQ();
       [...row.children].forEach((b, i) => b.setAttribute('aria-pressed', i === x ? 'true' : 'false'));
       const k = S.cur.qb.flat().filter(v => v != null).length; done.disabled = k < 6; done.textContent = k < 6 ? `${k} of 6 picked` : 'Lock it in'; };
     top = [h('h1', { class: 'big sm' }, `${who} sleeps on the ${pos}.`)];
     ask = [`Build ${who}’s side of the bed`, `Set up the whole bed for ${who}`, `What would you put under ${who}?`][va % 3];
-    sub = `Three zones, head to foot. Pick a top layer and a support for each. Think about where ${who}’s weight sits and how the spine lines up on the ${pos}.`;
-    body = [ZONES.map((zn, z) => h('div', { class: 'zone' }, h('h2', { class: 'zname' }, zn[3], h('span', null, zn[2])),
-        [0, 1].map(L => h('div', { class: 'bedrow' }, h('em', null, L ? 'Support' : 'Top layer'), h('div', { class: 'trio tight' }, LAYERS[L].map((f, x) => opt('b' + z + L + x, f, '', set(z, L, x), qb[z][L] === x))))))),
+    sub = `Each zone is its own block, head to foot. Your first pick fills all three zones; then change any zone that should differ. Think about where ${who}’s weight sits and how the spine lines up on the ${pos}.`;
+    body = [[0, 1].map(L => h('div', { class: 'zone' }, h('h2', { class: 'zname' }, L ? 'Support' : 'Top layer', h('span', null, L ? 'the coils underneath' : 'the comfort layer you feel first')),
+        ZONES.map((zn, z) => h('div', { class: 'bedrow' }, h('em', null, zn[3], h('small', null, zn[2])), h('div', { class: 'trio tight' }, LAYERS[L].map((f, x) => opt('b' + z + L + x, f, '', set(z, L, x), qb[z][L] === x))))))),
       lock ? null : h('button', { class: 'btn', type: 'button', id: 'bed-done', disabled: n < 6, onclick: answerBed }, n < 6 ? `${n} of 6 picked` : 'Lock it in')];
   } else
   if (r.kind === 'pair') {
@@ -742,7 +772,7 @@ function renderQ() {
   const art = artFor(r), onStage = WIDE.matches && !!art; who(onStage ? art : null); show.who = true;
   show(h('span', { class: 'why-tag' }, tag), h('div', { class: 'qhead' }, onStage ? null : art, h('div', { class: 'qcard' }, top, h('h2', { class: 'ask' }, ask), sub ? h('p', { class: 'kicker' }, sub) : null)), body,
     h('div', { class: 'mid' }, mid, lock ? null : h('button', { class: 'link q', type: 'button', onclick: skip }, 'Not sure, skip')),
-    lock ? (S.cur.bed ? bedReveal() : revealBox(r)) : null);
+    lock ? (S.cur.bed || S.cur.grp ? bedReveal() : revealBox(r)) : null);
   if (lock) { const b = $('next-btn'); if (b) { b.focus({ preventScroll: true }); b.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); } }
 }
 function revealBox(r) {
@@ -824,15 +854,28 @@ function answerBed() {
   if (pts) pop('+' + pts);
   save(); shuffle(); renderQ(); pulse();
 }
-function bedReveal() {
-  const done = S.cur.bed.filter(r => stat(r).conf === 'valid').length;
-  const go = () => { (S.session % ROUND === 0 && S.session > 0) ? roundEnd() : next(); };
-  return h('div', { class: 'reveal', role: 'status' }, h('h3', null, S.cur.fix ? 'Your bed is updated.' : `Bed saved.${S.cur.pts ? ' +' + S.cur.pts : ''}`),
-    h('p', null, done === 3 ? 'The team agrees on all three zones.' : done ? `The team has settled ${done} of 3 zones so far.` : 'More teammates need to weigh in before it is settled.'),
-    h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', id: 'next-btn', onclick: go }, 'Next')),
-    h('div', { class: 'row links' }, h('button', { class: 'link q', type: 'button', onclick: () => { S.cur.fix = true; S.cur.qb = null; S.phase = 'q'; renderQ(); } }, 'Change my answer')));
+function answerGroup() {
+  if (S.phase !== 'q' || !S.cur.grp) return; const qg = S.cur.qg; if (!qg || qg.some(x => x == null)) return;
+  let pts = 0, valid = 0; const fix = !!S.cur.fix, seen = ls.get('tb-seen') || {};
+  S.cur.grp.rules.forEach((r, i) => { const x = careLevels(r)[qg[i]], rec = { c: x[1], t: Date.now() }, was = S.mine[r.rule_id], before = stat(r, S.uid);
+    if (x[2] != null) rec.s = x[2]; if (!cleanVote(r, rec)) return;
+    if (was && was.n) rec.n = was.n; rec.k = was && was.c === rec.c && was.s === rec.s ? was.k || 0 : 0;
+    S.mine[r.rule_id] = rec; seen[r.rule_id] = (seen[r.rule_id] || 0) + 1;
+    if (!was) { pts += before.n === 0 ? 15 : before.n < 3 ? 12 : 10; if (stat(r).conf === 'valid' && before.n < 3) valid++; } });
+  ls.set('tb-seen', seen); if (!fix) S.session++; S.phase = 'reveal'; S.cur.pts = pts;
+  if (valid) { sfx('valid'); buzz([12, 50, 22]); } else { sfx('pick'); buzz(12); }
+  if (pts) pop('+' + pts);
+  save(); shuffle(); renderQ(); pulse();
 }
-function skip() { sfx('skip'); const id = S.cur.r.rule_id; (S.cur.bed || []).forEach(x => S.skipped.add(x.rule_id)); S.skipped.add(id); if (S.cur.again) S.revisited.add(id); if (S.cur.lap) S.relap.add(id); next(); }
+function bedReveal() {
+  const set = S.cur.bed || S.cur.grp.rules, N = set.length, done = set.filter(r => stat(r).conf === 'valid').length;
+  const go = () => { (S.session % ROUND === 0 && S.session > 0) ? roundEnd() : next(); };
+  return h('div', { class: 'reveal', role: 'status' }, h('h3', null, S.cur.fix ? 'Your answers are updated.' : `${S.cur.bed ? 'Bed' : 'All ' + N} saved.${S.cur.pts ? ' +' + S.cur.pts : ''}`),
+    h('p', null, done === N ? `The team agrees on all ${N}.` : done ? `The team has settled ${done} of ${N} so far.` : 'More teammates need to weigh in before it is settled.'),
+    h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', id: 'next-btn', onclick: go }, 'Next')),
+    h('div', { class: 'row links' }, h('button', { class: 'link q', type: 'button', onclick: () => { S.cur.fix = true; S.cur.qb = null; S.cur.qg = null; S.phase = 'q'; renderQ(); } }, 'Change my answer')));
+}
+function skip() { sfx('skip'); const id = S.cur.r.rule_id; (S.cur.bed || (S.cur.grp && S.cur.grp.rules) || []).forEach(x => S.skipped.add(x.rule_id)); S.skipped.add(id); if (S.cur.again) S.revisited.add(id); if (S.cur.lap) S.relap.add(id); next(); }
 function myStats() {
   let seen = 0, match = 0, soft = 0, firm = 0, same = 0;
   for (const id in S.mine) { const r = BY_ID[id]; if (!r) continue; const m = cleanVote(r, S.mine[id]); if (!m) continue;
