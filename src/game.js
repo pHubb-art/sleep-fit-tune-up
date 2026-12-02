@@ -60,22 +60,22 @@ const AQ = {
   'NEW-01': [w => `${w} falls asleep in one position and wakes up in another.`, 'Should the bed be built to suit both positions?'],
   'NEW-07': [w => `${w} sleeps with an arm under the pillow.`, 'Should the pillow go one size lower?'],
   'NEW-12': [w => `${w}\u2019s feet reach the end of the bed.`, 'Should we suggest the longer size?'],
-  'NEW-24': [w => `${w} has a latex allergy.`, 'Should that rule out latex everywhere in the bed?'],
+  'NEW-24': [w => `${w} has an allergy to natural latex foam.`, 'Should that rule out natural latex foam everywhere in the bed?'],
   'NEW-25': [w => `${w} is sensitive to wool.`, 'Should that rule out wool in the bed (the quilted top of the Natural bed)?'],
   'NEW-27': [w => `${w}\u2019s body is likely to change in the next few years.`, 'Should we point out which parts to expect to swap later?'],
   'NEW-28': [w => `${w} is heavyset and wants a soft top.`, 'Should the bed get a second comfort layer, so it is soft on top without losing support?'],
   'NEW-32': [w => `${w} has no preference for what holds the bed up.`, 'Should pocketed coils be the default?'],
-  'NEW-34': [w => `${w} wants natural and performance, both.`, 'Should the bed be pocketed coils, latex first, with memory foam on top?'],
+  'NEW-34': [w => `${w} wants natural and performance, both.`, 'Should the bed be pocketed coils, natural latex foam first, with memory foam on top?'],
   'NEW-47': [w => `${w} sleeps mostly in one position and sometimes in a second one.`, 'Should the bed lean about 70% to the main position and 30% to the second?'],
   'NEW-43': [w => `${w} wakes up with a sore neck.`, 'Before changing the bed, should we check the pillow height first?'],
   'NEW-46': [w => `${w} wakes up with sore hips and pressure points.`, 'Should the bed get a second comfort layer, for more padding there?'],
   'CARE-03b': [w => `${w} has lower back pain.`, 'Should the top layer at the hips never go softer than Medium, whatever else the answers say?'],
   'CARE-04a': [w => `${w} has neck pain.`, 'Should the top layer at the shoulders never go firmer than Medium?'],
   'CARE-04b': [w => `${w} has neck pain.`, 'Should the results also give pillow advice, since the pillow matters as much as the bed?'],
-  'BED-01': [w => `${w} has a latex allergy.`, 'Should we suggest the Performance bed (memory foam, smooth top), and never use latex in any block?'],
+  'BED-01': [w => `${w} has an allergy to natural latex foam.`, 'Should we suggest the Performance bed (memory foam, smooth top), and never use natural latex foam in any block?'],
   'BED-02': [w => `${w} is sensitive to wool.`, 'The Natural bed has a quilted wool top. Should we suggest the Performance bed instead?'],
   'BED-03': [w => `${w} has pressure points at the shoulders or hips, or sore joints.`, 'Should we suggest the Performance bed, since memory foam is what builders reach for first for pressure?'],
-  'BED-04': [w => `${w} and their partner both like a firmer bed.`, 'Should we suggest the Natural bed, since latex keeps you on top of the bed?'],
+  'BED-04': [w => `${w} and their partner both like a firmer bed.`, 'Should we suggest the Natural bed, since natural latex foam keeps you on top of the bed?'],
   'BED-05': [w => `${w} likes to sink into the bed.`, 'Should we suggest the Performance bed, since memory foam lets you sink in?'],
   'BED-06': [() => 'Nothing in the answers points to one bed.', 'Should we suggest the bed they came to look at, or the Hybrid if they did not pick one?']
 };
@@ -93,6 +93,16 @@ RULES.forEach((r, i) => {
   r.per = r.unit.startsWith('score points per BMI') ? 10 : 1;     /* asked for a sleeper ten BMI points heavier */
 });
 RULES.forEach(r => { if (r.pre) r.kind = 'pair'; });
+/* wording rule (Patrick, 2 Dec): always "natural latex foam", never bare "latex"; hybrid foam is "a blend of memory foam with a latex feel".
+   Display text only: rule ids, answer keys and saved answers are untouched, and the export keeps the rule table's own wording. */
+const HYB = 'hybrid foam: a blend of memory foam with a latex feel';
+function foamWords(t) {
+  if (typeof t !== 'string' || !/latex|hybrid foam/i.test(t)) return t;
+  return t.replace(/Hybrid foam is the feel between latex and memory foam\./, 'Hybrid foam is a blend of memory foam with a latex feel, in between the other two.')
+    .replace(/\b([Aa]) latex allergy/g, (m, a) => (a === 'A' ? 'An' : 'an') + ' allergy to natural latex foam').replace(/\blatex allergy/g, 'allergy to natural latex foam')
+    .replace(/(with a latex feel)|(?:\b(?:[Nn]atural|all-natural|All-natural) )?\b([Ll])atex\b(?! foam)/g, (m, keep, L) => keep ? keep : (/^All/.test(m) ? 'All-natural' : /^all/.test(m) ? 'all-natural' : (/^N/.test(m) || L === 'L') ? 'Natural' : 'natural') + ' latex foam');
+}
+RULES.forEach(r => { r.raw = {}; ['question', 'answer', 'effect', 'plain_explanation'].forEach(c => { r.raw[c] = r[c]; r[c] = foamWords(r[c]); }); });
 const BY_ID = Object.fromEntries(RULES.map(r => [r.rule_id, r]));
 /* lineup of 2 December: one comfort block per zone on the butterfly coil, under a fixed top (quilted wool for Natural, smooth for Performance and Hybrid).
    There is no second comfort layer and no choice of support, so these questions are no longer asked. Answers already given are kept and still show in the team results. */
@@ -622,7 +632,7 @@ function valuePhrase(r) {
 }
 const whole = r => ['All zones', 'Whole side', 'Whole bed'].includes(r.zone);
 /* care and which-bed questions: the experts' build call, never medical advice */
-const careNote = r => r.care ? h('p', { class: 'gen' }, h('b', null, r.rule_id.startsWith('BED') ? 'Which bed to suggest.' : 'A care question.'), r.rule_id.startsWith('BED') ? ' Natural (latex, quilted wool top), Performance (memory foam) or Hybrid (hybrid foam), all on the butterfly coil. Any block can still be swapped.' : ` Your call as a bed builder on comfort and support, not medical advice. Assume ${r.who} sleeps in all positions.`) : null;
+const careNote = r => r.care ? h('p', { class: 'gen' }, h('b', null, r.rule_id.startsWith('BED') ? 'Which bed to suggest.' : 'A care question.'), r.rule_id.startsWith('BED') ? ' Natural (natural latex foam, quilted wool top), Performance (memory foam) or Hybrid (' + HYB + '), all on the butterfly coil. Any block can still be swapped.' : ` Your call as a bed builder on comfort and support, not medical advice. Assume ${r.who} sleeps in all positions.`) : null;
 function placeWords(r) {
   const who = r.who + '\u2019s', support = r.layer === 'Support', both = r.layer.startsWith('Comfort and s');
   if (whole(r)) return both ? `${who} whole side of the bed` : `${support ? 'the support' : 'the top layer'} across ${who} whole side`;
@@ -917,7 +927,7 @@ function results() {
 /* ---------- export ---------- */
 function exportRows() {
   return RULES.map(r => {
-    const s = stat(r), row = COLS.map(c => r[c] == null ? '' : r[c]);
+    const s = stat(r), row = COLS.map(c => { const v = r.raw && c in r.raw ? r.raw[c] : r[c]; return v == null ? '' : v; });
     if (s.n) {
       const flipped = r.kind === 'feel' && r.status === 'Built' && !r.fixed && s.team < 0;
       row[10] = s.team == null ? '' : r.kind === 'pair' ? teamText(r, s) : r.kind === 'tune' ? (s.net ? parseFloat(s.team.toFixed(4)) : '') : parseFloat(s.team.toFixed(r.status === 'Proposed' ? 1 : 3));
