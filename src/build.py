@@ -25,6 +25,18 @@ for rid, ans, zone, why in [
       'effect': 'One step softer', 'current_value': 1, 'unit': 'feel steps', 'team_weight': None, 'team_notes': None,
       'plain_explanation': why + ': the team sets the firmness of that one zone\'s top layer. Expert build advice, not medical advice.',
       'source': 'Patrick, 2 December 2026 (zone-by-zone care questions). Added to the Tune-Up game first.', 'review_flag': 'Not yet in the rule table file.'})
+# ROUND 2 (2026-12-08): the sleepers of the new Sleep Fit (13 body types, from pHubb-art/togetherbed-v2 v2/data/fit-presets.json at 14533ea,
+# snapshot in round2-presets.json). Same row shape as the presets sheet, plus the sleep stats the game shows.
+fp = json.loads((root/'sleep-fit-game/round2-presets.json').read_text())
+inch = lambda n: f"{n // 12} ft {n % 12} in"
+presets2 = []
+for b in fp['bodies']:
+    for pos, L in [('side', 'S'), ('back', 'B'), ('stomach', 'T')]:
+        lv = b['levels'][pos]
+        row = {'preset_id': f"PR2-{b['id']:02d}-{L}", 'body_type': b['type'], 'sleep_position': pos.capitalize(), 'usual_position': 'Yes' if b['usual'] == pos else None,
+               'example_size': f"{inch(b['height'])}, {b['weight']} lb", 'height': b['height'], 'weight': b['weight'], 'sits': b['sits'], 'src': b['source'][pos], 'pillow': (b.get('pillow') or {}).get(pos)}
+        for z, zn in enumerate(['shoulders', 'hips', 'legs']): row['comfort_' + zn], row['support_' + zn] = lv[z]
+        presets2.append(row)
 have = {r['rule_id'] for r in rules}
 rules += [dict(zip(cols, [x.get(c) for c in cols])) for x in EXTRA if x['rule_id'] not in have]
 logo = (root/'design-system/logo/lockup-together-bed.svg').read_text()
@@ -32,9 +44,9 @@ logo = re.sub(r'\s+xmlns:c2pa="[^"]*"', '', logo).replace('fill="#231f20"', 'fil
 logo = re.sub(r'<\?xml[^>]*\?>', '', logo).strip()
 src = (root/'sleep-fit-game/tune-up.src.html').read_text()
 src = src.replace('__HOW__', (root/'sleep-fit-game/how.html').read_text()).replace('__JS__', (root/'sleep-fit-game/game.js').read_text())
-out = src.replace('__LOGO__', logo).replace('__PRESETS__', json.dumps(presets, ensure_ascii=False).replace('<', '\\u003c')).replace('__RULES__', json.dumps(rules, ensure_ascii=False).replace('<', '\\u003c'))
+out = src.replace('__LOGO__', logo).replace('__PRESETS__', json.dumps(presets, ensure_ascii=False).replace('<', '\\u003c')).replace('__PRESETS2__', json.dumps(presets2, ensure_ascii=False).replace('<', '\\u003c')).replace('__RULES__', json.dumps(rules, ensure_ascii=False).replace('<', '\\u003c'))
 (root/'sleep-fit-game/tune-up.html').write_text(out)
-print(len(rules), 'rules', len(presets), 'presets', len(out), 'bytes')
+print(len(rules), 'rules', len(presets), 'presets', len(presets2), 'round 2 sleepers', len(out), 'bytes')
 
 # Standalone page for hosting outside Claude (GitHub Pages). Reads the database address from standalone-config.json if present.
 cfg = root/'sleep-fit-game/standalone-config.json'
